@@ -14,7 +14,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { countdown, formatTripDates, num, peso, tripPhase } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { requestDay } from "./goto-day";
 import { MetaForm } from "./meta-form";
+import { RouteMap } from "./route-map";
 import { TABS, type TabId } from "./tab-list";
 import { useTripApi } from "./trip-context";
 
@@ -74,6 +76,11 @@ export function TripShell({ tab, onTab, children }: { tab: TabId; onTab: (t: Tab
   const cd = countdown(meta);
   const live = tripPhase(meta) === "live";
 
+  const goToDay = (id: number) => {
+    if (tab !== "itinerary") onTab("itinerary");
+    requestDay(id);
+  };
+
   return (
     <div className="min-h-svh pb-24 sm:pb-12">
       {/* Top bar */}
@@ -114,11 +121,17 @@ export function TripShell({ tab, onTab, children }: { tab: TabId; onTab: (t: Tab
         </div>
       </header>
 
-      {/* Trip header */}
-      <div ref={headerRef} className="mx-auto max-w-3xl px-4 pt-6 pb-5 sm:pt-10 sm:pb-6">
-        {meta.eyebrow && <p className="mb-1 text-sm font-medium text-muted-foreground">{meta.eyebrow}</p>}
+      {/* Trip header: a band in the trip's colour, with the route map */}
+      <div className="bg-trip-tint border-b print:bg-transparent">
+      <div ref={headerRef} className="mx-auto max-w-3xl px-4 pt-6 pb-5 sm:pt-10 sm:pb-7">
+        {(meta.route || meta.eyebrow) && (
+          <p className="signage mb-2 flex flex-wrap items-center gap-x-2 text-muted-foreground">
+            <span aria-hidden className="h-1 w-5 rounded-full bg-[var(--trip)]" />
+            {[meta.route, meta.eyebrow].filter(Boolean).join(" · ")}
+          </p>
+        )}
         <div className="flex items-start gap-3">
-          <h1 className="min-w-0 flex-1 text-[2rem] leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl">{title}</h1>
+          <h1 className="min-w-0 flex-1 text-[2.25rem] leading-[1.02] font-extrabold tracking-tighter text-balance sm:text-6xl">{title}</h1>
           <IconButton label="Edit trip details" onClick={() => setEditMeta(true)} className="mt-1 print:hidden">
             <Pencil />
           </IconButton>
@@ -128,17 +141,21 @@ export function TripShell({ tab, onTab, children }: { tab: TabId; onTab: (t: Tab
         </p>
         <div className="mt-4 flex flex-wrap gap-2 print:hidden">
           {cd && (
-            <Badge className={cn("h-7 px-2.5 text-[13px]", live ? "bg-success text-success-foreground" : "")}>{cd}</Badge>
+            <Badge className={cn("h-7 border-transparent px-2.5 text-[13px]", live ? "bg-success text-success-foreground" : "bg-[var(--trip)] text-background")}>
+              {cd}
+            </Badge>
           )}
-          <Badge variant="outline" className="h-7 px-2.5 text-[13px]">
+          <Badge variant="outline" className="h-7 bg-background px-2.5 text-[13px]">
             {packDone}/{data.packing.length} packed
           </Badge>
           {totalEst > 0 && (
-            <Badge variant="outline" className="tabular h-7 px-2.5 text-[13px]">
+            <Badge variant="outline" className="tabular h-7 bg-background px-2.5 text-[13px]">
               {peso(totalEst)} budget
             </Badge>
           )}
         </div>
+        <RouteMap onPick={goToDay} />
+      </div>
       </div>
 
       {/* Desktop tabs */}
@@ -155,7 +172,7 @@ export function TripShell({ tab, onTab, children }: { tab: TabId; onTab: (t: Tab
               className={cn(
                 "relative flex h-12 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
                 "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-                tab === id && "text-foreground after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-foreground",
+                tab === id && "text-foreground after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-[var(--trip)]",
               )}
             >
               <Icon className="size-4" aria-hidden />
@@ -168,8 +185,6 @@ export function TripShell({ tab, onTab, children }: { tab: TabId; onTab: (t: Tab
       <main key={tab} className="mx-auto max-w-3xl px-4 pt-5 duration-200 animate-in fade-in sm:pt-8">
         {children}
       </main>
-
-      {meta.route && <p className="mt-12 text-center text-sm text-muted-foreground">{meta.route}</p>}
 
       {/* Mobile bottom tabs */}
       <nav
@@ -188,7 +203,7 @@ export function TripShell({ tab, onTab, children }: { tab: TabId; onTab: (t: Tab
                 tab === id && "text-foreground",
               )}
             >
-              <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", tab === id && "bg-accent")}>
+              <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", tab === id && "bg-trip-soft text-[var(--trip)]")}>
                 <Icon className="size-5" aria-hidden />
               </span>
               {short}

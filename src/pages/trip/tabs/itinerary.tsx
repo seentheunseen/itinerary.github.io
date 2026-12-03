@@ -1,5 +1,5 @@
 // Itinerary: each day is a transit line, each stop a station.
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -13,19 +13,14 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { isoToDisplayDate, num, peso, suggestNextDate, todayDayIndex, uid } from "@/lib/format";
+import { isoToDisplayDate, num, peso, shortDate, suggestNextDate, todayDayIndex, uid } from "@/lib/format";
 import { LINE_HEX, LINE_NAMES, lineOf, lineVar } from "@/lib/lines";
 import { dayRouteUrl } from "@/lib/maps";
 import type { Day, Stop } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useDayRequests } from "../goto-day";
 import { useTripApi } from "../trip-context";
 import { AddRow, ItemMenu, SectionHeader } from "./common";
-
-/** "July 24 (Thu)" → "Jul 24"; anything else is returned shortened. */
-function shortDate(date: string): string {
-  const m = date.match(/^([A-Za-z]{3})[a-z]*\s+(\d{1,2})/);
-  return m ? `${m[1]} ${m[2]}` : date;
-}
 
 type StopFormState = { dayId: number; stop?: Stop } | null;
 type DayFormState = { day?: Day } | null;
@@ -37,6 +32,20 @@ export function Itinerary({ print = false }: { print?: boolean }) {
   const [stopForm, setStopForm] = useState<StopFormState>(null);
   const [dayForm, setDayForm] = useState<DayFormState>(null);
   const today = todayDayIndex(meta, data.days.length);
+
+  // Route map station tapped: show all days, then bring that day into view.
+  useDayRequests((id) => {
+    setFilter(null);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const card = document.getElementById(`day-card-${id}`);
+        if (!card) return;
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        card.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+        document.getElementById(`day-${id}`)?.focus({ preventScroll: true });
+      }),
+    );
+  });
 
   const deleteDay = async (day: Day, index: number) => {
     const ok = await confirm({
@@ -205,6 +214,16 @@ function DayCard({ day, index, isToday, print, onAddStop, onEditStop, onEditDay,
       }),
     }));
 
+  // Draw the line the first time the card scrolls into view.
+  const ref = useRef<HTMLElement>(null);
+  const [drawn, setDrawn] = useState(print);
+  useEffect(() => {
+    if (drawn || !ref.current) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setDrawn(true), { rootMargin: "0px 0px -15% 0px" });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [drawn]);
+
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
     const target = day.stops.findIndex((s) => s.id === over.id);
@@ -213,7 +232,10 @@ function DayCard({ day, index, isToday, print, onAddStop, onEditStop, onEditDay,
 
   return (
     <section
-      className="rounded-xl border bg-card p-3 break-inside-avoid sm:p-5"
+      ref={ref}
+      id={`day-card-${day.id}`}
+      data-drawn={drawn}
+      className="relative scroll-mt-20 rounded-xl border bg-card p-3 break-inside-avoid sm:scroll-mt-32 sm:p-5"
       style={{ "--day": lineVar(line) } as CSSProperties}
       aria-labelledby={`day-${day.id}`}
     >
@@ -226,11 +248,11 @@ function DayCard({ day, index, isToday, print, onAddStop, onEditStop, onEditDay,
           {index + 1}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-muted-foreground">
+          <p className="signage text-muted-foreground">
             Day {index + 1} · {day.date}
-            {isToday && <span className="ml-2 font-semibold text-success">Today</span>}
+            {isToday && <span className="ml-2 rounded-full bg-success px-1.5 py-0.5 text-success-foreground">Today</span>}
           </p>
-          <h3 id={`day-${day.id}`} className="text-lg leading-snug font-bold">
+          <h3 id={`day-${day.id}`} tabIndex={-1} className="mt-0.5 text-lg leading-snug font-bold outline-none sm:text-xl">
             {day.theme}
           </h3>
           {cost > 0 && <p className="tabular text-sm text-muted-foreground">{peso(cost)} planned</p>}
@@ -263,6 +285,7 @@ function DayCard({ day, index, isToday, print, onAddStop, onEditStop, onEditDay,
               {day.stops.map((s, i) => (
                 <StopRow
                   key={s.id}
+                  index={i}
                   day={day}
                   stop={s}
                   first={i === 0}
@@ -287,6 +310,7 @@ function DayCard({ day, index, isToday, print, onAddStop, onEditStop, onEditDay,
 }
 
 interface StopRowProps {
+  index: number;
   day: Day;
   stop: Stop;
   first: boolean;
@@ -296,18 +320,21 @@ interface StopRowProps {
   onMove: (dir: -1 | 1) => void;
 }
 
-function StopRow({ day, stop, first, last, print, onEdit, onMove }: StopRowProps) {
+function StopRow({ index, day, stop, first, last, print, onEdit, onMove }: StopRowProps) {
   const { update } = useTripApi();
+  const [pop, setPop] = useState(false);
   // The whole row is the drag source for mouse and touch. dnd-kit's ARIA
   // attributes (keyboard drag instructions) are left off: keyboard and
   // screen-reader users reorder with Move up / Move down instead.
   const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: stop.id });
 
-  const toggle = () =>
+  const toggle = () => {
+    if (!stop.checked) setPop(true);
     update((d) => ({
       ...d,
       days: d.days.map((x) => (x.id !== day.id ? x : { ...x, stops: x.stops.map((s) => (s.id !== stop.id ? s : { ...s, checked: !s.checked })) })),
     }));
+  };
 
   const remove = () => {
     const index = day.stops.findIndex((s) => s.id === stop.id);
@@ -343,7 +370,8 @@ function StopRow({ day, stop, first, last, print, onEdit, onMove }: StopRowProps
       <span className="relative flex h-full justify-center">
         <span
           aria-hidden
-          className={cn("absolute w-1 bg-[var(--day)]", first ? "top-5" : "top-0", last ? "h-5" : "bottom-0", first && last && "hidden")}
+          style={{ "--i": index } as CSSProperties}
+          className={cn("rail absolute w-1 bg-[var(--day)]", first ? "top-5" : "top-0", last ? "h-5" : "bottom-0", first && last && "hidden")}
         />
         <button
           type="button"
@@ -358,7 +386,9 @@ function StopRow({ day, stop, first, last, print, onEdit, onMove }: StopRowProps
             className={cn(
               "flex size-5 items-center justify-center rounded-full border-[3px] border-[var(--day)] bg-card transition-colors",
               stop.checked && "bg-[var(--day)]",
+              pop && "station-pop",
             )}
+            onAnimationEnd={() => setPop(false)}
           >
             {stop.checked && <Check className="size-3 text-white dark:text-[#111]" strokeWidth={4} aria-hidden />}
           </span>

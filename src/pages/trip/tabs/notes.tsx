@@ -48,14 +48,15 @@ export function Notes({ print = false }: { print?: boolean }) {
       ) : (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {data.notes.map((n) => (
-            <li key={n.id} className="flex flex-col rounded-xl border bg-card p-4 break-inside-avoid">
+            <li key={n.id} className="relative flex flex-col overflow-hidden rounded-xl border bg-card p-4 pl-5 break-inside-avoid">
+              <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-[var(--trip)]" />
               <div className="flex items-start gap-3">
                 {n.icon && (
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-lg" aria-hidden>
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-trip-soft text-lg" aria-hidden>
                     {n.icon}
                   </span>
                 )}
-                <h3 className="min-w-0 flex-1 pt-2 font-semibold break-words">{n.title || "Untitled"}</h3>
+                <h3 className="min-w-0 flex-1 pt-1.5 text-lg leading-snug font-bold break-words">{n.title || "Untitled"}</h3>
                 <ItemMenu label={n.title || "note"} onEdit={() => setForm({ note: n })} onDelete={() => remove(n)} />
               </div>
               {n.text && <p className="mt-2 text-sm break-words whitespace-pre-wrap text-muted-foreground">{n.text}</p>}
@@ -87,7 +88,7 @@ function NoteForm({ note, onClose }: { note?: Note; onClose: () => void }) {
 
   return (
     <FormSheet open onOpenChange={(o) => !o && onClose()} title={note ? "Edit note" : "Add note"} submitLabel={note ? "Save note" : "Add note"} onSubmit={submit}>
-      <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-3">
+      <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-3">
         <Field label="Emoji" optional>
           <Input value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={4} className="text-center text-lg" />
         </Field>

@@ -28,6 +28,10 @@ export const FOOD_CATS: Record<FoodCategory, { label: string; plural: string; ic
 
 type Filter = "all" | FoodCategory;
 
+
+/** Same colours as the map pins. */
+const CAT_LINE: Record<string, string> = { restaurant: "var(--line-1)", cafe: "var(--line-8)", nightmarket: "var(--line-4)" };
+
 export function Food() {
   const { data, meta, update } = useTripApi();
   const [filter, setFilter] = useState<Filter>("all");
@@ -147,15 +151,19 @@ export function Food() {
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {filtered.map((p) => {
                 const cat = FOOD_CATS[p.category] ?? FOOD_CATS.restaurant;
+                const color = CAT_LINE[p.category] ?? CAT_LINE.restaurant;
                 return (
                   <li key={p.id} className={cn("flex flex-col rounded-xl border bg-card p-4", p.visited && "bg-muted/40")}>
                     <div className="flex items-start gap-3">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
+                      <span
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full"
+                        style={{ background: `color-mix(in oklab, ${color} 15%, transparent)`, color }}
+                      >
                         <cat.icon className="size-5" aria-hidden />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-semibold break-words">{p.name}</h3>
-                        <p className="text-sm text-muted-foreground">{cat.label}</p>
+                        <p className="signage text-muted-foreground">{cat.label}</p>
+                        <h3 className="mt-0.5 text-lg leading-snug font-bold break-words">{p.name}</h3>
                       </div>
                       <ItemMenu label={p.name} onEdit={() => setForm({ place: p })} onDelete={() => remove(p)} />
                     </div>

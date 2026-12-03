@@ -5,12 +5,14 @@ import { useConfirm } from "@/components/confirm";
 import { EmptyState } from "@/components/empty-state";
 import { Field, FieldRow } from "@/components/field";
 import { FormSheet } from "@/components/form-sheet";
+import { Perforation } from "@/components/perforation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateRange, isoToDisplayDate, uid } from "@/lib/format";
 import type { Booking, BookingType } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { useTripApi } from "../trip-context";
 import { ItemMenu, SectionHeader } from "./common";
 
@@ -74,33 +76,59 @@ export function Bookings({ print = false }: { print?: boolean }) {
             const t = TYPES[b.type] ?? TYPES.other;
             const when = dates(b);
             return (
-              <li key={b.id} className="flex gap-3 rounded-xl border bg-card p-4 break-inside-avoid">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
-                  <t.icon className="size-5" aria-hidden />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-muted-foreground">{t.label}</p>
-                  <h3 className="font-semibold break-words">{b.title || "Untitled"}</h3>
-                  {when && <p className="mt-1 text-sm">{when}</p>}
-                  {b.confirmCode && (
-                    <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                      <span className="text-muted-foreground">Ref</span>
-                      <code className="rounded-md bg-muted px-2 py-1 font-mono text-sm font-semibold tracking-wide select-all">{b.confirmCode}</code>
-                      <Button variant="ghost" size="icon" className="size-9 print:hidden" aria-label={`Copy reference ${b.confirmCode}`} onClick={() => copy(b.confirmCode)}>
-                        <Copy />
-                      </Button>
-                    </p>
-                  )}
-                  {b.notes && <p className="mt-2 text-sm break-words whitespace-pre-wrap text-muted-foreground">{b.notes}</p>}
-                  {b.bookingUrl && (
-                    <Button asChild variant="link" className="mt-1 h-10 px-0 print:hidden">
-                      <a href={b.bookingUrl} target="_blank" rel="noreferrer">
-                        View booking <ExternalLink aria-hidden />
-                      </a>
-                    </Button>
-                  )}
+              <li key={b.id} className="relative rounded-xl border bg-card p-5 break-inside-avoid">
+                {/* Boarding pass: what and when on top, the details below the tear line */}
+                <div className="flex items-start gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-trip-soft text-[var(--trip)]">
+                    <t.icon className="size-5" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="signage text-muted-foreground">{t.label}</p>
+                    <h3 className="mt-0.5 text-lg leading-snug font-bold break-words">{b.title || "Untitled"}</h3>
+                  </div>
+                  <ItemMenu label={b.title || "booking"} onEdit={() => setForm({ booking: b })} onDelete={() => remove(b)} />
                 </div>
-                <ItemMenu label={b.title || "booking"} onEdit={() => setForm({ booking: b })} onDelete={() => remove(b)} />
+                {(when || b.confirmCode) && (
+                  <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
+                    {when && (
+                      <div>
+                        <dt className="signage text-muted-foreground">{b.type === "accommodation" ? "Stay" : "Date"}</dt>
+                        <dd className="mt-0.5 font-semibold">{when}</dd>
+                      </div>
+                    )}
+                    {b.confirmCode && (
+                      <div className="min-w-0">
+                        <dt className="signage text-muted-foreground">Reference</dt>
+                        <dd className="flex items-center gap-1">
+                          <code
+                            className={cn(
+                              "font-mono font-bold break-all select-all",
+                              b.confirmCode.length > 12 ? "text-base" : "text-xl tracking-widest",
+                            )}
+                          >
+                            {b.confirmCode}
+                          </code>
+                          <Button variant="ghost" size="icon" className="size-9 print:hidden" aria-label={`Copy reference ${b.confirmCode}`} onClick={() => copy(b.confirmCode)}>
+                            <Copy />
+                          </Button>
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+                {(b.notes || b.bookingUrl) && (
+                  <>
+                    <Perforation inset="1.25rem" />
+                    {b.notes && <p className="text-sm break-words whitespace-pre-wrap text-muted-foreground">{b.notes}</p>}
+                    {b.bookingUrl && (
+                      <Button asChild variant="link" className="mt-1 h-10 px-0 print:hidden">
+                        <a href={b.bookingUrl} target="_blank" rel="noreferrer">
+                          View booking <ExternalLink aria-hidden />
+                        </a>
+                      </Button>
+                    )}
+                  </>
+                )}
               </li>
             );
           })}

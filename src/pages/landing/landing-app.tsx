@@ -1,53 +1,53 @@
 // Trip list: every itinerary in the database, plus creating and deleting.
 import { useState } from "react";
-import { ArrowRight, CalendarDays, Database, Plus, Route, Trash2, TriangleAlert, X } from "lucide-react";
+import { ArrowRight, Database, Plane, Plus, Trash2, TriangleAlert, X } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/confirm";
 import { Field, FieldRow } from "@/components/field";
 import { FormSheet } from "@/components/form-sheet";
+import { Perforation } from "@/components/perforation";
 import { ThemeMenu } from "@/components/theme-menu";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTrips, type TripSummary } from "@/hooks/use-trips";
 import { DEFAULT_FB_FORM } from "@/lib/firebase";
-import { formatDateRange, tripPhase, type TripPhase } from "@/lib/format";
+import { countdown, formatDateRange, parseRoute, tripPhase, type TripPhase } from "@/lib/format";
 import { KAOHSIUNG_ID, KAOHSIUNG_META } from "@/lib/seed";
 import { cn } from "@/lib/utils";
 import { FirebaseForm } from "../trip/setup-screen";
 
-const PHASE: Record<TripPhase, { label: string; className: string }> = {
-  live: { label: "Happening now", className: "bg-success text-success-foreground" },
-  upcoming: { label: "Upcoming", className: "" },
-  past: { label: "Past trip", className: "bg-muted text-muted-foreground" },
-};
+const PHASE: Record<TripPhase, string> = { live: "Happening now", upcoming: "Upcoming", past: "Past trip" };
 
+/** A trip as a ticket: an accent band, the route big, a tear line, then dates and tags. */
 function TripCard({ trip, onDelete }: { trip: TripSummary; onDelete?: () => void }) {
   const m = trip.meta;
   const phase = tripPhase(m);
   const days = trip.dayCount || m.daysCount || 0;
+  const codes = parseRoute(m.route);
+  const cd = phase === "upcoming" ? countdown(m) : "";
+  const name = m.destination || m.title || "Untitled trip";
   return (
-    <li className="group relative flex flex-col rounded-xl border bg-card p-5 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/50 hover:shadow-md">
-      <div className="flex items-start gap-3">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted text-2xl" aria-hidden>
-          {m.coverEmoji || "✈️"}
-        </span>
-        <div className="min-w-0 flex-1 pt-0.5">
-          <Badge className={cn("mb-1", PHASE[phase].className)}>{PHASE[phase].label}</Badge>
-          <h3 className="text-xl leading-tight font-bold tracking-tight break-words">
-            <a href={`app/?id=${encodeURIComponent(trip.id)}`} className="outline-none after:absolute after:inset-0 after:rounded-xl">
-              {m.destination || m.title || "Untitled trip"}
-            </a>
-          </h3>
-          {m.title && m.destination && <p className="text-sm text-muted-foreground">{m.title}</p>}
-        </div>
+    <li
+      className={cn(
+        "group relative flex flex-col rounded-xl border bg-card p-5 pt-6 transition-[box-shadow,translate] focus-within:ring-[3px] focus-within:ring-ring/50 hover:-translate-y-0.5 hover:shadow-lg",
+        phase === "past" && "opacity-90",
+      )}
+    >
+      {/* Accent along the top edge, like a ticket's colour band */}
+      <span aria-hidden className={cn("absolute inset-x-0 top-0 h-1 rounded-t-[11px]", phase === "past" ? "bg-border" : "bg-[var(--trip)]")} />
+
+      <div className="flex items-start gap-2">
+        <p className={cn("signage flex-1 pt-2.5", phase === "live" ? "text-success" : "text-muted-foreground")}>
+          {PHASE[phase]}
+          {cd && <span className="text-foreground"> · {cd}</span>}
+        </p>
         {onDelete && (
           <Button
             variant="ghost"
             size="icon"
-            className="relative z-10 size-10 text-muted-foreground hover:text-destructive"
+            className="relative z-10 -mt-1 -mr-2 size-10 text-muted-foreground hover:text-destructive"
             aria-label={`Delete ${m.title || m.destination || "trip"}`}
             onClick={onDelete}
           >
@@ -55,27 +55,46 @@ function TripCard({ trip, onDelete }: { trip: TripSummary; onDelete?: () => void
           </Button>
         )}
       </div>
-      <dl className="mt-4 grid gap-1.5 text-sm">
-        {m.startDate && (
-          <div className="flex items-center gap-2">
-            <dt className="sr-only">Dates</dt>
-            <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
-            <dd>
-              {formatDateRange(m.startDate, m.endDate)}
-              {days > 0 && <span className="text-muted-foreground"> · {days} {days === 1 ? "day" : "days"}</span>}
-            </dd>
-          </div>
-        )}
-        {m.route && (
-          <div className="flex items-center gap-2">
-            <dt className="sr-only">Route</dt>
-            <Route className="size-4 text-muted-foreground" aria-hidden />
-            <dd>{m.route}</dd>
-          </div>
+
+      {codes ? (
+        <div className="mt-1 flex items-center gap-3" aria-hidden>
+          <span className="text-3xl font-extrabold tracking-tight">{codes[0]}</span>
+          <span className="relative flex flex-1 items-center justify-center">
+            <span className="absolute inset-x-0 border-t-2 border-dashed border-input" />
+            <span className="relative bg-card px-2 text-xl leading-none">{m.coverEmoji || <Plane className="size-5 text-muted-foreground" />}</span>
+          </span>
+          <span className="text-3xl font-extrabold tracking-tight">{codes[1]}</span>
+        </div>
+      ) : (
+        <span className="mt-1 text-3xl leading-none" aria-hidden>
+          {m.coverEmoji || "✈️"}
+        </span>
+      )}
+
+      <h3 className="mt-3 text-xl leading-tight font-bold tracking-tight break-words">
+        <a href={`app/?id=${encodeURIComponent(trip.id)}`} className="outline-none after:absolute after:inset-0 after:rounded-xl">
+          {name}
+        </a>
+      </h3>
+      {m.title && m.destination && <p className="text-sm text-muted-foreground">{m.title}</p>}
+      {codes && <p className="sr-only">Route {m.route}</p>}
+
+      <Perforation inset="1.25rem" className="my-5" />
+
+      <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1">
+        <dt className="signage text-muted-foreground">Dates</dt>
+        <dt className="signage text-right text-muted-foreground">Days</dt>
+        <dd className="font-semibold">{m.startDate ? formatDateRange(m.startDate, m.endDate) : "Not set"}</dd>
+        <dd className="tabular text-right font-semibold">{days || "—"}</dd>
+        {m.route && !codes && (
+          <>
+            <dt className="signage col-span-2 mt-2 text-muted-foreground">Route</dt>
+            <dd className="col-span-2 font-semibold">{m.route}</dd>
+          </>
         )}
       </dl>
       {!!m.tags?.length && (
-        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Tags">
+        <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Tags">
           {m.tags.map((t) => (
             <li key={t} className="rounded-full bg-muted px-2.5 py-0.5 text-sm">
               {t}
@@ -219,14 +238,17 @@ export function LandingApp() {
   return (
     <div className="min-h-svh pb-16">
       <header className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-        <span className="font-semibold">Itineraries</span>
+        <span className="flex items-center gap-2 font-bold tracking-tight">
+          <span aria-hidden className="flex size-5 items-center justify-center rounded-full border-[3px] border-foreground" />
+          Itineraries
+        </span>
         <ThemeMenu />
       </header>
 
       <main className="mx-auto max-w-5xl px-4">
         <div className="pt-8 pb-8 sm:pt-14">
-          <h1 className="text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl">Where to next?</h1>
-          <p className="mt-3 text-lg text-muted-foreground">Day-by-day plans, packing lists and budgets for every trip.</p>
+          <h1 className="text-[2.75rem] leading-[1] font-extrabold tracking-tighter sm:text-7xl">Where to next?</h1>
+          <p className="mt-4 text-lg text-muted-foreground">Day-by-day plans, packing lists and budgets for every trip.</p>
         </div>
 
         {status === "no-config" && !bannerHidden && (
@@ -277,7 +299,7 @@ export function LandingApp() {
           <>
             {(current.length > 0 || canEdit) && (
               <section aria-labelledby="h-current" className="mb-10">
-                <h2 id="h-current" className="mb-3 text-sm font-semibold text-muted-foreground">
+                <h2 id="h-current" className="signage mb-3 text-muted-foreground">
                   {current.length ? "Upcoming trips" : "Plan a trip"}
                 </h2>
                 {grid(current, true)}
@@ -285,7 +307,7 @@ export function LandingApp() {
             )}
             {past.length > 0 && (
               <section aria-labelledby="h-past">
-                <h2 id="h-past" className="mb-3 text-sm font-semibold text-muted-foreground">
+                <h2 id="h-past" className="signage mb-3 text-muted-foreground">
                   Past trips
                 </h2>
                 {grid(past, false)}

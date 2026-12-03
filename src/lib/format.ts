@@ -113,3 +113,16 @@ export function num(v: unknown): number {
   const n = +(v as number);
   return Number.isFinite(n) ? n : 0;
 }
+
+/** "July 24 (Thu)" → "Jul 24"; anything else is returned as-is. */
+export function shortDate(date: string): string {
+  const m = date.match(/^([A-Za-z]{3})[a-z]*\s+(\d{1,2})/);
+  return m ? `${m[1]} ${m[2]}` : date;
+}
+
+/** "MNL → KIX" (or "MNL - KIX", "MNL to KIX") → ["MNL", "KIX"], else null. */
+export function parseRoute(route?: string): [string, string] | null {
+  if (!route) return null;
+  const parts = route.split(/\s*(?:→|->|–|—|\s-\s|\sto\s)\s*/i).map((p) => p.trim()).filter(Boolean);
+  return parts.length === 2 && parts.every((p) => p.length <= 5) ? [parts[0], parts[1]] : null;
+}

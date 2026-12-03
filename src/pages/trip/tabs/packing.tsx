@@ -6,13 +6,12 @@ import { FormSheet } from "@/components/form-sheet";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { uid } from "@/lib/format";
 import { PACK_CATEGORIES, type PackItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useTripApi } from "../trip-context";
-import { AddRow, ItemMenu, SectionHeader } from "./common";
+import { AddRow, ItemMenu, SectionHeader, LineProgress } from "./common";
 
 const catOf = (p: PackItem) => ((PACK_CATEGORIES as readonly string[]).includes(p.category ?? "") ? p.category! : "Other");
 
@@ -69,7 +68,7 @@ export function Packing({ print = false }: { print?: boolean }) {
         </EmptyState>
       ) : (
         <>
-          <Progress value={pct} className="mb-6 h-2 print:hidden" aria-label={`${pct}% packed`} />
+          <LineProgress value={pct} label={`${pct}% packed`} className="mb-6" />
           <div className="grid gap-6">
             {PACK_CATEGORIES.map((cat) => {
               const items = data.packing.filter((p) => catOf(p) === cat);
@@ -77,9 +76,9 @@ export function Packing({ print = false }: { print?: boolean }) {
               const catDone = items.filter((p) => p.done).length;
               return (
                 <section key={cat} className="break-inside-avoid" aria-label={cat}>
-                  <h3 className="mb-2 flex items-baseline justify-between text-sm font-semibold">
+                  <h3 className="signage mb-2 flex items-baseline justify-between text-muted-foreground">
                     {cat}
-                    <span className="tabular font-normal text-muted-foreground">
+                    <span className="tabular">
                       {catDone}/{items.length}
                     </span>
                   </h3>

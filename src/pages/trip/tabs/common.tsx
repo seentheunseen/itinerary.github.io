@@ -75,3 +75,28 @@ export function AddRow({ children, onClick }: { children: ReactNode; onClick: ()
     </button>
   );
 }
+
+/** Progress drawn as a stretch of line between two stations. */
+export function LineProgress({ value, label, tone = "trip", className }: { value: number; label: string; tone?: "trip" | "danger"; className?: string }) {
+  const pct = Math.max(0, Math.min(100, value));
+  const color = tone === "danger" ? "var(--destructive)" : "var(--trip)";
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pct)}
+      className={cn("relative flex h-4 items-center print:hidden", className)}
+    >
+      <span aria-hidden className="absolute inset-x-1 h-1 rounded-full bg-border" />
+      <span aria-hidden className="absolute left-1 h-1 rounded-full transition-[width] duration-500" style={{ width: `calc(${pct}% - 0.5rem)`, background: color }} />
+      <span aria-hidden className="relative size-3.5 rounded-full border-[3px] bg-background" style={{ borderColor: color }} />
+      <span
+        aria-hidden
+        className="relative ml-auto size-3.5 rounded-full border-[3px] bg-background"
+        style={{ borderColor: pct >= 100 ? color : "var(--input)", background: pct >= 100 ? color : undefined }}
+      />
+    </div>
+  );
+}

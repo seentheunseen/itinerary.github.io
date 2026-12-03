@@ -10,7 +10,7 @@ import { num, peso, uid } from "@/lib/format";
 import type { BudgetItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useTripApi } from "../trip-context";
-import { AddRow, ItemMenu, SectionHeader } from "./common";
+import { AddRow, ItemMenu, SectionHeader, LineProgress } from "./common";
 
 /** Number input that saves when it loses focus or Enter is pressed. */
 function MoneyInput({ value, label, onCommit, className }: { value: number | string; label: string; onCommit: (v: string) => void; className?: string }) {
@@ -77,22 +77,30 @@ export function Budget({ print = false }: { print?: boolean }) {
           {/* Totals first: the figure people come here for */}
           <div className="mb-6 grid grid-cols-2 gap-3">
             <div className="rounded-xl border bg-card p-4">
-              <p className="text-sm text-muted-foreground">Estimated</p>
+              <p className="signage text-muted-foreground">Estimated</p>
               <p className="tabular mt-1 text-2xl font-bold">{peso(totalEst)}</p>
             </div>
             <div className="rounded-xl border bg-card p-4">
-              <p className="text-sm text-muted-foreground">Spent</p>
+              <p className="signage text-muted-foreground">Spent</p>
               <p className="tabular mt-1 text-2xl font-bold">{totalAct > 0 ? peso(totalAct) : "—"}</p>
               {totalAct > 0 && (
                 <p className={cn("mt-1 text-sm font-medium", diff >= 0 ? "text-success" : "text-destructive")}>
                   {diff >= 0 ? `${peso(diff)} under budget` : `${peso(-diff)} over budget`}
                 </p>
               )}
+              {totalEst > 0 && (
+                <LineProgress
+                  value={(totalAct / totalEst) * 100}
+                  tone={diff < 0 ? "danger" : "trip"}
+                  label={`${Math.round((totalAct / totalEst) * 100)}% of the budget spent`}
+                  className="mt-3"
+                />
+              )}
             </div>
           </div>
 
           <div className="overflow-hidden rounded-xl border bg-card">
-            <div className="hidden grid-cols-[minmax(0,1fr)_8.5rem_8.5rem_2.5rem] gap-3 border-b px-4 py-2 text-sm font-medium text-muted-foreground sm:grid">
+            <div className="hidden grid-cols-[minmax(0,1fr)_8.5rem_8.5rem_2.5rem] gap-3 border-b px-4 py-2.5 signage text-muted-foreground sm:grid">
               <span>Category</span>
               <span className="text-right">Estimate</span>
               <span className="text-right">Actual</span>
