@@ -129,8 +129,12 @@ function boardStatus(m: TripSummary["meta"]): { text: string; tone: string } {
   return { text: d === null ? "Planned" : `${d} ${d === 1 ? "day" : "days"}`, tone: "text-[#f0b44c]" };
 }
 
+/** Rows on the board; the rest are summed up in a "+N more" link so it stays one size. */
+const BOARD_ROWS = 4;
+
 /**
- * Departures board: every trip as a row, soonest first, past trips last.
+ * Departures board: upcoming and live trips, soonest first. Past trips have
+ * their own list below, so they don't take rows here.
  * The board is always dark, like a real one; in light mode it is near-black,
  * in dark mode it is a card with an edge. Its colours are fixed for that.
  */
@@ -164,10 +168,10 @@ function DepartureBoard({ trips, loading }: { trips: TripSummary[]; loading: boo
           ))}
         </div>
       ) : trips.length === 0 ? (
-        <p className="border-t border-[#26262a] py-5 text-[#a3a3a8]">No departures yet. Your trips will show up here.</p>
+        <p className="border-t border-[#26262a] py-5 text-[#a3a3a8]">No departures scheduled. Plan a trip and it will show up here.</p>
       ) : (
         <ul>
-          {trips.slice(0, 6).map((t) => {
+          {trips.slice(0, BOARD_ROWS).map((t) => {
             const m = t.meta;
             const past = tripPhase(m) === "past";
             const s = boardStatus(m);
@@ -206,6 +210,15 @@ function DepartureBoard({ trips, loading }: { trips: TripSummary[]; loading: boo
             );
           })}
         </ul>
+      )}
+      {trips.length > BOARD_ROWS && (
+        <a
+          href="#h-current"
+          className="-mx-2 flex min-h-11 items-center justify-between rounded-md border-t border-[#26262a] px-2 text-sm font-semibold text-[#a3a3a8] transition-colors outline-none hover:bg-white/5 hover:text-[#f4f4f5] focus-visible:ring-[3px] focus-visible:ring-white/50"
+        >
+          +{trips.length - BOARD_ROWS} more upcoming
+          <ChevronRight className="size-4" aria-hidden />
+        </a>
       )}
     </section>
   );
@@ -392,7 +405,7 @@ export function LandingApp() {
               </Button>
             )}
           </div>
-          <DepartureBoard trips={[...current, ...past]} loading={status === "loading"} />
+          <DepartureBoard trips={current} loading={status === "loading"} />
         </div>
 
         {status === "no-config" && !bannerHidden && (
@@ -438,7 +451,7 @@ export function LandingApp() {
           <div className="flex flex-wrap items-start gap-x-10 gap-y-10">
             {(current.length > 0 || canEdit) && (
               <section aria-labelledby="h-current" className="min-w-0 flex-[999_1_32rem]">
-                <h2 id="h-current" className="signage mb-3 text-muted-foreground">
+                <h2 id="h-current" className="signage mb-3 scroll-mt-6 text-muted-foreground">
                   {current.length ? "Upcoming trips" : "Plan a trip"}
                 </h2>
                 <ul className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2", !past.length && "lg:grid-cols-3")}>
