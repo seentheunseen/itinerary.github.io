@@ -1,0 +1,157 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Dark mode is a class on <html>, set before first paint by the inline
+   script in each page's <head> (see src/lib/theme.ts for the rules). */
+@custom-variant dark (&:is(.dark *));
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Direction C · Transit Line
+   Neutral white / graphite surfaces so light and dark read equally well.
+   Colour comes from the day "lines" only. Token names follow shadcn/ui.
+   ───────────────────────────────────────────────────────────────────────── */
+:root {
+  --radius: 0.5rem;
+
+  --background: #ffffff;
+  --foreground: #111111;
+  --card: #ffffff;
+  --card-foreground: #111111;
+  --popover: #ffffff;
+  --popover-foreground: #111111;
+  --primary: #111111;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f3f3;
+  --secondary-foreground: #111111;
+  --muted: #f3f3f3;
+  --muted-foreground: #5f5f5f; /* 6.4:1 on white */
+  --accent: #ececec;
+  --accent-foreground: #111111;
+  --destructive: #c8221a; /* 5.6:1 on white */
+  --destructive-foreground: #ffffff;
+  --success: #1a7f45; /* 5.0:1 on white */
+  --success-foreground: #ffffff;
+  --warning: #9a5b00;
+  --border: #e3e3e3;
+  --input: #8f8f8f; /* 3.2:1, form-control edges (WCAG 1.4.11) */
+  --ring: #111111;
+
+  /* Day lines: a tested set. Each is ≥4.8:1 against white, so the line
+     reads clearly and white text on each chip passes 4.5:1. */
+  --line-1: #d6001c; /* red */
+  --line-2: #b35500; /* orange */
+  --line-3: #0076ad; /* blue */
+  --line-4: #7a3e9d; /* purple */
+  --line-5: #1a7f45; /* green */
+  --line-6: #00807a; /* teal */
+  --line-7: #c02672; /* pink */
+  --line-8: #8a5a2b; /* brown */
+}
+
+.dark {
+  --background: #0f0f10;
+  --foreground: #f4f4f5;
+  --card: #161618;
+  --card-foreground: #f4f4f5;
+  --popover: #161618;
+  --popover-foreground: #f4f4f5;
+  --primary: #f4f4f5;
+  --primary-foreground: #111111;
+  --secondary: #1f1f22;
+  --secondary-foreground: #f4f4f5;
+  --muted: #1c1c1f;
+  --muted-foreground: #a3a3a8; /* 7.6:1 on background */
+  --accent: #26262a;
+  --accent-foreground: #f4f4f5;
+  --destructive: #ff6b5e;
+  --destructive-foreground: #111111;
+  --success: #4ccf83;
+  --success-foreground: #0f0f10;
+  --warning: #f0b44c;
+  --border: #2c2c30;
+  --input: #6b6b72; /* 3.6:1 */
+  --ring: #d4d4d8;
+
+  /* Lighter versions of each line: ≥6:1 on graphite, and dark text on
+     each chip passes 6:1. */
+  --line-1: #ff5468;
+  --line-2: #ff9f3d;
+  --line-3: #3fb3ec;
+  --line-4: #c08ae0;
+  --line-5: #4ccf83;
+  --line-6: #2ed1c6;
+  --line-7: #ff6fb3;
+  --line-8: #d9a46c;
+}
+
+@theme inline {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-line-1: var(--line-1);
+  --color-line-2: var(--line-2);
+  --color-line-3: var(--line-3);
+  --color-line-4: var(--line-4);
+  --color-line-5: var(--line-5);
+  --color-line-6: var(--line-6);
+  --color-line-7: var(--line-7);
+  --color-line-8: var(--line-8);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01";
+  }
+  /* Times and money line up in columns */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

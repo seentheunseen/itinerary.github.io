@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-import { DEFAULT } from "../kaohsiung/data.js";
+import { DEFAULT } from "../data.js";
 
 // ─── ITINERARY ID ────────────────────────────────────────────────────────────
 const ITINERARY_ID = new URLSearchParams(location.search).get("id");
