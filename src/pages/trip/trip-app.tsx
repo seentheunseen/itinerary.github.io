@@ -49,8 +49,18 @@ export function TripApp({ id }: { id: string }) {
 
   // Printing renders every section, as before.
   useEffect(() => {
-    const before = () => flushSync(() => setPrinting(true));
-    const after = () => setPrinting(false);
+    // Paper is white: print with the light theme even in dark mode.
+    const root = document.documentElement;
+    let wasDark = false;
+    const before = () => {
+      wasDark = root.classList.contains("dark");
+      root.classList.remove("dark");
+      flushSync(() => setPrinting(true));
+    };
+    const after = () => {
+      root.classList.toggle("dark", wasDark);
+      setPrinting(false);
+    };
     window.addEventListener("beforeprint", before);
     window.addEventListener("afterprint", after);
     return () => {

@@ -51,8 +51,12 @@ export function formatDateRange(start?: string, end?: string): string {
   if (!start) return "";
   const s = parseISODate(start);
   const e = end ? parseISODate(end) : null;
+  if (e && s.getFullYear() !== e.getFullYear()) {
+    return `${MONTHS[s.getMonth()]} ${s.getDate()}, ${s.getFullYear()} – ${MONTHS[e.getMonth()]} ${e.getDate()}, ${e.getFullYear()}`;
+  }
   if (!e || s.getMonth() === e.getMonth()) {
-    return `${MONTHS[s.getMonth()]} ${s.getDate()}${e ? "–" + e.getDate() : ""}, ${s.getFullYear()}`;
+    const same = !e || e.getDate() === s.getDate();
+    return `${MONTHS[s.getMonth()]} ${s.getDate()}${same ? "" : "–" + e!.getDate()}, ${s.getFullYear()}`;
   }
   return `${MONTHS[s.getMonth()]} ${s.getDate()} – ${MONTHS[e.getMonth()]} ${e.getDate()}, ${s.getFullYear()}`;
 }

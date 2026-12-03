@@ -131,6 +131,7 @@
   }
   html {
     color-scheme: light;
+    scrollbar-gutter: stable;
   }
   html.dark {
     color-scheme: dark;
@@ -161,4 +162,33 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body {
+    font-size: 11pt;
+  }
+  a {
+    text-decoration: none;
+  }
+}
+
+/* Map tiles at night: invert, then rotate hues back so water stays blue. */
+.dark .map-tiles {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.7);
+}
+.leaflet-container {
+  font-family: inherit;
+  background: var(--muted);
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+.leaflet-popup-content a {
+  color: var(--line-3);
 }
