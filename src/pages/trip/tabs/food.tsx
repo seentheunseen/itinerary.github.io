@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { Check, Clock, Coffee, List, Map as MapIcon, MapPin, Plus, Search, SearchX, Store, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
-import { Field, FieldRow } from "@/components/field";
+import { Field } from "@/components/field";
 import { FormSheet } from "@/components/form-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ import { ItemMenu, SectionHeader } from "./common";
 
 // Leaflet only loads when the map is opened.
 const FoodMap = lazy(() => import("./food-map").then((m) => ({ default: m.FoodMap })));
+const LocationPicker = lazy(() => import("./location-picker").then((m) => ({ default: m.LocationPicker })));
 
 export const FOOD_CATS: Record<FoodCategory, { label: string; plural: string; icon: LucideIcon }> = {
   restaurant: { label: "Restaurant", plural: "Restaurants", icon: UtensilsCrossed },
@@ -38,6 +39,12 @@ export function Food() {
   const [search, setSearch] = useState("");
   const [untried, setUntried] = useState(false);
   const [view, setView] = useState<"list" | "map">("list");
+  const [focus, setFocus] = useState<string | null>(null);
+
+  const showOnMap = (id: string) => {
+    setFocus(id);
+    setView("map");
+  };
   const [form, setForm] = useState<{ place?: FoodPlace } | null>(null);
 
   const filtered = useMemo(() => {
@@ -105,7 +112,11 @@ export function Food() {
                   className="h-10 pl-9"
                 />
               </div>
-              <ToggleGroup type="single" variant="outline" value={view} onValueChange={(v) => v && setView(v as "list" | "map")} aria-label="View">
+              <ToggleGroup type="single" variant="outline" value={view} onValueChange={(v) => {
+                  if (!v) return;
+                  setView(v as "list" | "map");
+                  setFocus(null);
+                }} aria-label="View">
                 <ToggleGroupItem value="list" aria-label="List view" className="h-10 px-3">
                   <List /> <span className="max-sm:sr-only">List</span>
                 </ToggleGroupItem>
@@ -141,7 +152,7 @@ export function Food() {
 
           {view === "map" ? (
             <Suspense fallback={<Skeleton className="h-[60svh] min-h-80 w-full rounded-xl sm:h-[460px]" />}>
-              <FoodMap places={filtered} />
+              <FoodMap places={filtered} focusId={focus} />
             </Suspense>
           ) : filtered.length === 0 ? (
             <EmptyState icon={SearchX} title="No places match" action={<Button variant="outline" onClick={clearFilters}><X /> Clear filters</Button>}>
@@ -183,9 +194,12 @@ export function Food() {
                       >
                         <Check className={cn(!p.visited && "opacity-40")} aria-hidden /> {p.visited ? "Tried" : "Mark as tried"}
                       </Button>
+                      <Button variant="ghost" size="sm" className="h-10 sm:h-9" onClick={() => showOnMap(p.id)}>
+                        <MapIcon aria-hidden /> Show on map
+                      </Button>
                       <Button asChild variant="ghost" size="sm" className="h-10 sm:h-9">
                         <a href={placeMapsUrl(p, meta)} target="_blank" rel="noreferrer">
-                          <MapPin aria-hidden /> Open in Maps
+                          <MapPin aria-hidden /> Google Maps
                         </a>
                       </Button>
                     </div>
@@ -209,16 +223,13 @@ function FoodForm({ place, onClose }: { place?: FoodPlace; onClose: () => void }
   const [desc, setDesc] = useState(place?.desc ?? "");
   const [hours, setHours] = useState(place?.hours ?? "");
   const [maps, setMaps] = useState(place?.maps ?? "");
-  const [lat, setLat] = useState(place?.lat ? String(place.lat) : "");
-  const [lng, setLng] = useState(place?.lng ? String(place.lng) : "");
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(place?.lat && place?.lng ? { lat: place.lat, lng: place.lng } : null);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const errors = {
     name: !name.trim() ? "Enter the place's name" : "",
     maps: maps.trim() && !/^https?:\/\//.test(maps.trim()) ? "Paste a full link starting with https://" : "",
-    lat: lat && (isNaN(+lat) || Math.abs(+lat) > 90) ? "Between -90 and 90" : "",
-    lng: lng && (isNaN(+lng) || Math.abs(+lng) > 180) ? "Between -180 and 180" : "",
   };
 
   const submit = async () => {
@@ -231,8 +242,8 @@ function FoodForm({ place, onClose }: { place?: FoodPlace; onClose: () => void }
       desc: desc.trim(),
       hours: hours.trim(),
       maps: maps.trim(),
-      lat: lat ? +lat : null,
-      lng: lng ? +lng : null,
+      lat: coords?.lat ?? null,
+      lng: coords?.lng ?? null,
     };
     // As before: find coordinates when none were given.
     if (!next.lat || !next.lng) {
@@ -286,14 +297,14 @@ function FoodForm({ place, onClose }: { place?: FoodPlace; onClose: () => void }
       <Field label="Google Maps link" optional hint={tried && errors.maps ? undefined : "For the exact place: in Google Maps tap Share → Copy link, then paste it here"} error={tried ? errors.maps : ""}>
         <Input value={maps} onChange={(e) => setMaps(e.target.value)} inputMode="url" placeholder="https://maps.google.com/…" />
       </Field>
-      <FieldRow>
-        <Field label="Latitude" optional error={tried ? errors.lat : ""}>
-          <Input value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal" placeholder="Found automatically" />
-        </Field>
-        <Field label="Longitude" optional error={tried ? errors.lng : ""}>
-          <Input value={lng} onChange={(e) => setLng(e.target.value)} inputMode="decimal" placeholder="Found automatically" />
-        </Field>
-      </FieldRow>
+      <fieldset className="grid gap-2">
+        <legend className="mb-2 text-sm font-medium">
+          Location on the map <span className="font-normal text-muted-foreground">(optional)</span>
+        </legend>
+        <Suspense fallback={<Skeleton className="h-72 w-full rounded-lg" />}>
+          <LocationPicker value={coords} onChange={setCoords} name={name.trim()} category={category} meta={meta} />
+        </Suspense>
+      </fieldset>
     </FormSheet>
   );
 }

@@ -102,3 +102,29 @@ export async function nominatim(q: string): Promise<Coords | null> {
   }
   return null;
 }
+
+export interface PlaceResult extends Coords {
+  name: string;
+  /** Street, city and country, for telling similar names apart. */
+  detail: string;
+}
+
+/** Up to 5 places matching a search, nearest the trip's destination first. */
+export async function searchPlaces(query: string, meta: TripMeta): Promise<PlaceResult[]> {
+  const q = query.trim();
+  if (!q) return [];
+  let url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lang=en`;
+  if (meta.centerLat && meta.centerLng) url += `&lat=${meta.centerLat}&lon=${meta.centerLng}`;
+  const json = await (await fetch(url)).json();
+  type F = { geometry: { coordinates: [number, number] }; properties: Record<string, string | undefined> };
+  return (json.features as F[] | undefined ?? []).map((f) => {
+    const p = f.properties;
+    const street = [p.housenumber, p.street].filter(Boolean).join(" ");
+    return {
+      name: p.name || street || q,
+      detail: [p.name ? street : "", p.district, p.city, p.country].filter(Boolean).join(", "),
+      lat: f.geometry.coordinates[1],
+      lng: f.geometry.coordinates[0],
+    };
+  });
+}
