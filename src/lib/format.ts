@@ -126,3 +126,9 @@ export function parseRoute(route?: string): [string, string] | null {
   const parts = route.split(/\s*(?:→|->|–|—|\s-\s|\sto\s)\s*/i).map((p) => p.trim()).filter(Boolean);
   return parts.length === 2 && parts.every((p) => p.length <= 5) ? [parts[0], parts[1]] : null;
 }
+
+/** Whole days from today to the trip's start (0 on the day), or null without a start date. */
+export function daysUntil(meta: TripMeta): number | null {
+  if (!meta.startDate) return null;
+  return Math.round((parseISODate(meta.startDate).getTime() - today().getTime()) / 86_400_000);
+}

@@ -1,6 +1,6 @@
 // Trip list: every itinerary in the database, plus creating and deleting.
-import { useState } from "react";
-import { ArrowRight, Database, Plane, Plus, Trash2, TriangleAlert, X } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { ArrowRight, ChevronRight, Database, Plane, Plus, Trash2, TriangleAlert, X } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/confirm";
 import { Field, FieldRow } from "@/components/field";
@@ -13,7 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTrips, type TripSummary } from "@/hooks/use-trips";
 import { DEFAULT_FB_FORM } from "@/lib/firebase";
-import { countdown, formatDateRange, parseRoute, tripPhase, type TripPhase } from "@/lib/format";
+import { countdown, daysUntil, formatDateRange, parseISODate, parseRoute, tripPhase, type TripPhase } from "@/lib/format";
+import { LINE_HEX_DARK, lineForId, lineVar } from "@/lib/lines";
 import { KAOHSIUNG_ID, KAOHSIUNG_META } from "@/lib/seed";
 import { cn } from "@/lib/utils";
 import { FirebaseForm } from "../trip/setup-screen";
@@ -30,6 +31,7 @@ function TripCard({ trip, onDelete }: { trip: TripSummary; onDelete?: () => void
   const name = m.destination || m.title || "Untitled trip";
   return (
     <li
+      style={{ "--trip": lineVar(lineForId(trip.id)) } as CSSProperties}
       className={cn(
         "group relative flex flex-col rounded-xl border bg-card p-5 pt-6 transition-[box-shadow,translate] focus-within:ring-[3px] focus-within:ring-ring/50 hover:-translate-y-0.5 hover:shadow-lg",
         phase === "past" && "opacity-90",
@@ -105,6 +107,142 @@ function TripCard({ trip, onDelete }: { trip: TripSummary; onDelete?: () => void
       <span className="mt-auto flex items-center gap-1 pt-5 text-sm font-semibold">
         Open itinerary <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
       </span>
+    </li>
+  );
+}
+
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const BOARD_COLS = "grid grid-cols-[4.5rem_minmax(0,1fr)_auto] gap-3 sm:grid-cols-[5rem_minmax(0,1fr)_9.5rem_7rem]";
+
+/** "MNL KHH" for the flap tiles, or the destination's first word. Always 7 tiles. */
+function routeTiles(m: TripSummary["meta"]): string[] {
+  const codes = parseRoute(m.route);
+  const text = codes ? `${codes[0]} ${codes[1]}` : (m.destination || m.title || "").split(",")[0].toUpperCase();
+  return (text + "       ").slice(0, 7).split("");
+}
+
+function boardStatus(m: TripSummary["meta"]): { text: string; tone: string } {
+  const phase = tripPhase(m);
+  if (phase === "past") return { text: "Arrived", tone: "text-[#a3a3a8]" };
+  if (phase === "live") return { text: "Now", tone: "text-[#4ccf83]" };
+  const d = daysUntil(m);
+  return { text: d === null ? "Planned" : `${d} ${d === 1 ? "day" : "days"}`, tone: "text-[#f0b44c]" };
+}
+
+/**
+ * Departures board: every trip as a row, soonest first, past trips last.
+ * The board is always dark, like a real one; in light mode it is near-black,
+ * in dark mode it is a card with an edge. Its colours are fixed for that.
+ */
+function DepartureBoard({ trips, loading }: { trips: TripSummary[]; loading: boolean }) {
+  const now = new Date();
+  const today = now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  return (
+    <section
+      aria-labelledby="h-board"
+      className="min-w-0 flex-[1.4_1_32rem] rounded-2xl border border-[#111] bg-[#111] px-4 pt-5 pb-2 text-[#f4f4f5] shadow-[0_24px_48px_-24px_rgba(0,0,0,0.45)] sm:px-6 dark:border-border dark:bg-card"
+    >
+      <div className="flex items-center justify-between border-b border-[#2c2c30] pb-3.5">
+        <h2 id="h-board" className="signage flex items-center gap-2.5 text-[0.8125rem]">
+          <Plane className="size-[18px] text-[#f0b44c]" aria-hidden />
+          Departures
+        </h2>
+        <span className="tabular text-sm text-[#a3a3a8]">{today}</span>
+      </div>
+      <div className={cn(BOARD_COLS, "signage pt-3 pb-1.5 text-[0.6875rem] text-[#a3a3a8]")} aria-hidden>
+        <span>Date</span>
+        <span>Destination</span>
+        <span className="hidden sm:block">Route</span>
+        <span className="text-right">Status</span>
+      </div>
+      {loading ? (
+        <div aria-busy="true" aria-label="Loading trips">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex min-h-14 items-center border-t border-[#26262a]">
+              <span className="h-4 w-2/3 animate-pulse rounded bg-[#26262a]" />
+            </div>
+          ))}
+        </div>
+      ) : trips.length === 0 ? (
+        <p className="border-t border-[#26262a] py-5 text-[#a3a3a8]">No departures yet. Your trips will show up here.</p>
+      ) : (
+        <ul>
+          {trips.slice(0, 6).map((t) => {
+            const m = t.meta;
+            const past = tripPhase(m) === "past";
+            const s = boardStatus(m);
+            const start = m.startDate ? parseISODate(m.startDate) : null;
+            // City only, like a real board: "Kaohsiung, Taiwan" → "Kaohsiung".
+            const name = (m.destination || m.title || "Untitled trip").split(",")[0];
+            return (
+              <li key={t.id} className="border-t border-[#26262a]">
+                <a
+                  href={`app/?id=${encodeURIComponent(t.id)}`}
+                  className={cn(
+                    BOARD_COLS,
+                    "-mx-2 min-h-14 items-center rounded-md px-2 transition-colors outline-none hover:bg-white/5 focus-visible:ring-[3px] focus-visible:ring-white/50",
+                    past ? "text-[#a3a3a8]" : "text-[#f4f4f5]",
+                  )}
+                >
+                  <span className="tabular font-bold">{start ? `${MONTHS[start.getMonth()]} ${String(start.getDate()).padStart(2, "0")}` : "—"}</span>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: LINE_HEX_DARK[lineForId(t.id) - 1] }} />
+                    <span className="truncate text-[1.0625rem] font-bold">{name}</span>
+                  </span>
+                  <span className="hidden gap-[3px] sm:flex" aria-hidden>
+                    {routeTiles(m).map((ch, i) => (
+                      <span
+                        key={i}
+                        className="flex h-[26px] w-[18px] items-center justify-center rounded-[3px] bg-[#26262a] bg-[linear-gradient(transparent_12.5px,#0b0b0c_12.5px,#0b0b0c_13.5px,transparent_13.5px)] text-sm font-bold"
+                      >
+                        {ch}
+                      </span>
+                    ))}
+                  </span>
+                  {m.route && <span className="sr-only">Route {m.route}</span>}
+                  <span className={cn("signage text-right text-[0.8125rem] tracking-[0.06em]", s.tone)}>{s.text}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** A past trip as one compact row: code bubble, name, dates. */
+function PastRow({ trip, onDelete }: { trip: TripSummary; onDelete?: () => void }) {
+  const m = trip.meta;
+  const codes = parseRoute(m.route);
+  const days = trip.dayCount || m.daysCount || 0;
+  const name = m.destination || m.title || "Untitled trip";
+  return (
+    <li className="group relative flex min-h-16 items-center gap-3.5 px-4 py-2.5 focus-within:bg-accent/50 hover:bg-accent/50">
+      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-extrabold">
+        {codes ? codes[1] : m.coverEmoji || <Plane className="size-4" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <a href={`app/?id=${encodeURIComponent(trip.id)}`} className="block font-bold break-words outline-none after:absolute after:inset-0">
+          {name}
+        </a>
+        <span className="block text-sm text-muted-foreground">
+          {m.startDate ? formatDateRange(m.startDate, m.endDate) : "No dates"}
+          {days ? ` · ${days} ${days === 1 ? "day" : "days"}` : ""}
+        </span>
+      </span>
+      {onDelete && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative z-10 size-10 text-muted-foreground hover:text-destructive"
+          aria-label={`Delete ${m.title || name}`}
+          onClick={onDelete}
+        >
+          <Trash2 />
+        </Button>
+      )}
+      <ChevronRight className="size-[18px] shrink-0 text-muted-foreground" aria-hidden />
     </li>
   );
 }
@@ -196,7 +334,10 @@ export function LandingApp() {
   const current = list
     .filter((t) => tripPhase(t.meta) !== "past")
     .sort((a, b) => (a.meta.startDate || "9999").localeCompare(b.meta.startDate || "9999"));
-  const past = list.filter((t) => tripPhase(t.meta) === "past");
+  // Most recent first.
+  const past = list
+    .filter((t) => tripPhase(t.meta) === "past")
+    .sort((a, b) => (b.meta.startDate || "").localeCompare(a.meta.startDate || ""));
 
   const remove = async (t: TripSummary) => {
     const name = t.meta.title || t.meta.destination || "this trip";
@@ -212,32 +353,26 @@ export function LandingApp() {
       .catch((e: Error) => toast.error("Couldn't delete", { description: e.message }));
   };
 
-  const grid = (items: TripSummary[], withNew: boolean) => (
-    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      {items.map((t) => (
-        <TripCard key={t.id} trip={t} onDelete={canEdit ? () => remove(t) : undefined} />
-      ))}
-      {withNew && canEdit && (
-        <li>
-          <button
-            type="button"
-            onClick={() => setCreating(true)}
-            className="flex h-full min-h-44 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-input p-5 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            <span className="flex size-12 items-center justify-center rounded-full bg-muted">
-              <Plus className="size-6" aria-hidden />
-            </span>
-            <span className="font-semibold text-foreground">New itinerary</span>
-            <span className="text-sm">Plan your next trip</span>
-          </button>
-        </li>
-      )}
-    </ul>
+  const newTile = canEdit && (
+    <li>
+      <button
+        type="button"
+        onClick={() => setCreating(true)}
+        className="flex h-full min-h-44 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-background/60 p-5 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      >
+        <span className="flex size-12 items-center justify-center rounded-full bg-muted">
+          <Plus className="size-6" aria-hidden />
+        </span>
+        <span className="font-semibold text-foreground">New itinerary</span>
+        <span className="text-sm">Plan your next trip</span>
+      </button>
+    </li>
   );
 
   return (
-    <div className="min-h-svh pb-16">
-      <header className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
+    // Faint dot grid behind everything, like a terminal floor plan.
+    <div className="min-h-svh bg-[radial-gradient(var(--dot)_1px,transparent_1.2px)] bg-size-[22px_22px] pb-16">
+      <header className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
         <span className="flex items-center gap-2 font-bold tracking-tight">
           <span aria-hidden className="flex size-5 items-center justify-center rounded-full border-[3px] border-foreground" />
           Itineraries
@@ -245,10 +380,19 @@ export function LandingApp() {
         <ThemeMenu />
       </header>
 
-      <main className="mx-auto max-w-5xl px-4">
-        <div className="pt-8 pb-8 sm:pt-14">
-          <h1 className="text-[2.75rem] leading-[1] font-extrabold tracking-tighter sm:text-7xl">Where to next?</h1>
-          <p className="mt-4 text-lg text-muted-foreground">Day-by-day plans, packing lists and budgets for every trip.</p>
+      <main className="mx-auto max-w-6xl px-4">
+        <div className="flex flex-wrap items-center gap-x-10 gap-y-8 pt-8 pb-10 sm:pt-12 sm:pb-14">
+          <div className="min-w-0 flex-[1_1_20rem]">
+            <p className="signage mb-4 text-muted-foreground">Terminal · All trips</p>
+            <h1 className="text-[2.75rem] leading-[1] font-extrabold tracking-tighter sm:text-7xl">Where to next?</h1>
+            <p className="mt-4 max-w-sm text-lg text-muted-foreground">Day-by-day plans, packing lists and budgets for every trip.</p>
+            {canEdit && (
+              <Button onClick={() => setCreating(true)} className="mt-7 h-12 px-5 text-base font-bold">
+                <Plus className="size-[18px]" aria-hidden /> New itinerary
+              </Button>
+            )}
+          </div>
+          <DepartureBoard trips={[...current, ...past]} loading={status === "loading"} />
         </div>
 
         {status === "no-config" && !bannerHidden && (
@@ -282,38 +426,42 @@ export function LandingApp() {
         {status === "loading" ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-busy="true" aria-label="Loading trips">
             {[0, 1].map((i) => (
-              <div key={i} className="rounded-xl border p-5">
-                <div className="flex gap-3">
-                  <Skeleton className="size-12 rounded-full" />
-                  <div className="flex-1">
-                    <Skeleton className="h-5 w-20" />
-                    <Skeleton className="mt-2 h-6 w-3/4" />
-                  </div>
-                </div>
+              <div key={i} className="rounded-xl border bg-card p-5">
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="mt-3 h-8 w-3/4" />
                 <Skeleton className="mt-5 h-4 w-1/2" />
                 <Skeleton className="mt-3 h-6 w-2/3" />
               </div>
             ))}
           </div>
         ) : (
-          <>
+          <div className="flex flex-wrap items-start gap-x-10 gap-y-10">
             {(current.length > 0 || canEdit) && (
-              <section aria-labelledby="h-current" className="mb-10">
+              <section aria-labelledby="h-current" className="min-w-0 flex-[999_1_32rem]">
                 <h2 id="h-current" className="signage mb-3 text-muted-foreground">
                   {current.length ? "Upcoming trips" : "Plan a trip"}
                 </h2>
-                {grid(current, true)}
+                <ul className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2", !past.length && "lg:grid-cols-3")}>
+                  {current.map((t) => (
+                    <TripCard key={t.id} trip={t} onDelete={canEdit ? () => remove(t) : undefined} />
+                  ))}
+                  {newTile}
+                </ul>
               </section>
             )}
             {past.length > 0 && (
-              <section aria-labelledby="h-past">
+              <section aria-labelledby="h-past" className="min-w-0 flex-[1_1_18rem]">
                 <h2 id="h-past" className="signage mb-3 text-muted-foreground">
                   Past trips
                 </h2>
-                {grid(past, false)}
+                <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+                  {past.map((t) => (
+                    <PastRow key={t.id} trip={t} onDelete={canEdit ? () => remove(t) : undefined} />
+                  ))}
+                </ul>
               </section>
             )}
-          </>
+          </div>
         )}
       </main>
 

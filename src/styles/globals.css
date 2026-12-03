@@ -35,6 +35,7 @@
   --border: #e3e3e3;
   --input: #8f8f8f; /* 3.2:1, form-control edges (WCAG 1.4.11) */
   --ring: #111111;
+  --dot: #e4e4e4; /* landing page dot grid */
 
   /* Day lines: a tested set. Each is ≥4.8:1 against white, so the line
      reads clearly and white text on each chip passes 4.5:1. */
@@ -74,6 +75,7 @@
   --border: #2c2c30;
   --input: #6b6b72; /* 3.6:1 */
   --ring: #d4d4d8;
+  --dot: #232326;
 
   /* Lighter versions of each line: ≥6:1 on graphite, and dark text on
      each chip passes 6:1. */

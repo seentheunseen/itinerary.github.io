@@ -17,3 +17,13 @@ export function lineOf(day: Pick<Day, "color">, index: number): number {
 export function lineVar(line: number): string {
   return `var(--line-${line})`;
 }
+
+/** A steady line number (1–8) for a trip, from its id, so each trip keeps its colour. */
+export function lineForId(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+  return (Math.abs(h) % LINE_HEX.length) + 1;
+}
+
+/** Dark-theme hex of each line, for surfaces that stay dark in both themes. */
+export const LINE_HEX_DARK = ["#ff5468", "#ff9f3d", "#3fb3ec", "#c08ae0", "#4ccf83", "#2ed1c6", "#ff6fb3", "#d9a46c"];
