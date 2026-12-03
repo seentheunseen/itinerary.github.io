@@ -173,7 +173,10 @@ export function LandingApp() {
   const fallback: TripSummary[] = [{ id: KAOHSIUNG_ID, meta: KAOHSIUNG_META, dayCount: 5 }];
   const list = status === "ready" ? trips : status === "no-config" || status === "error" ? fallback : [];
   const canEdit = status === "ready";
-  const current = list.filter((t) => tripPhase(t.meta) !== "past");
+  // Soonest first; trips without a start date go last.
+  const current = list
+    .filter((t) => tripPhase(t.meta) !== "past")
+    .sort((a, b) => (a.meta.startDate || "9999").localeCompare(b.meta.startDate || "9999"));
   const past = list.filter((t) => tripPhase(t.meta) === "past");
 
   const remove = async (t: TripSummary) => {

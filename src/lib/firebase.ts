@@ -12,12 +12,15 @@ export const DEFAULT_FB_FORM = {
   databaseURL: "https://kaohsiung-itinerary-default-rtdb.asia-southeast1.firebasedatabase.app/",
 };
 
-export function getStoredConfig(): FirebaseConfig | null {
+/** The saved config, or the app's own database so no setup is needed. */
+export function getStoredConfig(): FirebaseConfig {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || "null");
+    const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved?.apiKey && saved?.databaseURL) return saved;
   } catch {
-    return null;
+    // fall through to the default
   }
+  return makeConfig(DEFAULT_FB_FORM.apiKey, DEFAULT_FB_FORM.databaseURL);
 }
 
 export function makeConfig(apiKey: string, databaseURL: string): FirebaseConfig {
