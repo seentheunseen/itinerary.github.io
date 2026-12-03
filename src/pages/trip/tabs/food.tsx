@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { uid } from "@/lib/format";
-import { placeSearchUrl, resolveCoords } from "@/lib/maps";
+import { placeMapsUrl, resolveCoords } from "@/lib/maps";
 import type { FoodCategory, FoodPlace } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useTripApi } from "../trip-context";
@@ -184,7 +184,7 @@ export function Food() {
                         <Check className={cn(!p.visited && "opacity-40")} aria-hidden /> {p.visited ? "Tried" : "Mark as tried"}
                       </Button>
                       <Button asChild variant="ghost" size="sm" className="h-10 sm:h-9">
-                        <a href={p.maps || placeSearchUrl(p.name, meta)} target="_blank" rel="noreferrer">
+                        <a href={placeMapsUrl(p, meta)} target="_blank" rel="noreferrer">
                           <MapPin aria-hidden /> Open in Maps
                         </a>
                       </Button>
@@ -283,7 +283,7 @@ function FoodForm({ place, onClose }: { place?: FoodPlace; onClose: () => void }
       <Field label="Opening hours" optional>
         <Input value={hours} onChange={(e) => setHours(e.target.value)} placeholder="5 PM – 12 AM · Tue–Sun" />
       </Field>
-      <Field label="Google Maps link" optional hint={tried && errors.maps ? undefined : "Used for “Open in Maps” and to place it on the map"} error={tried ? errors.maps : ""}>
+      <Field label="Google Maps link" optional hint={tried && errors.maps ? undefined : "For the exact place: in Google Maps tap Share → Copy link, then paste it here"} error={tried ? errors.maps : ""}>
         <Input value={maps} onChange={(e) => setMaps(e.target.value)} inputMode="url" placeholder="https://maps.google.com/…" />
       </Field>
       <FieldRow>

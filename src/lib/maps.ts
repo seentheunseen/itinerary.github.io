@@ -17,8 +17,30 @@ export function dayRouteUrl(day: Day, meta: TripMeta): string | null {
 
 /** Google Maps search link for a place with no saved URL. */
 export function placeSearchUrl(name: string, meta: TripMeta): string {
-  const suffix = meta.destination ? " " + meta.destination : "";
+  const suffix = meta.destination ? ", " + meta.destination : "";
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + suffix)}`;
+}
+
+/**
+ * Link that opens Google Maps on this place: the app on phones, with the
+ * place's card selected when the name is a clear match.
+ * - A shared link to a specific place (maps.app.goo.gl, /maps/place/, a
+ *   place id or cid) is kept: it already points at the exact place.
+ * - Older "maps.google.com/?q=…" search links, and places with no link, use
+ *   Google's cross-platform search link, which jumps to the top result.
+ */
+export function placeMapsUrl(place: { name: string; maps?: string }, meta: TripMeta): string {
+  const saved = (place.maps || "").trim();
+  if (saved && /goo\.gl\/|\/maps\/place\/|[?&](cid|query_place_id|ftid)=|\/maps\/dir\//.test(saved)) return saved;
+  if (saved) {
+    try {
+      const q = new URL(saved).searchParams.get("q") || new URL(saved).searchParams.get("query");
+      if (q) return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+    } catch {
+      /* not a URL: fall back to the name */
+    }
+  }
+  return placeSearchUrl(place.name, meta);
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));

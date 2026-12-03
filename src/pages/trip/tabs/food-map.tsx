@@ -7,7 +7,7 @@ import "leaflet/dist/leaflet.css";
 import { LocateFixed, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { nominatim, placeSearchUrl, resolveCoords } from "@/lib/maps";
+import { nominatim, placeMapsUrl, resolveCoords } from "@/lib/maps";
 import { KAOHSIUNG } from "@/lib/seed-kaohsiung";
 import type { FoodPlace } from "@/lib/types";
 import { useTripApi } from "../trip-context";
@@ -94,7 +94,7 @@ export function FoodMap({ places }: { places: FoodPlace[] }) {
     const missing: FoodPlace[] = [];
 
     const add = (lat: number, lng: number, f: FoodPlace) => {
-      L.marker([lat, lng], { icon: pin(f.category, f.visited), title: f.name }).bindPopup(popup(f, f.maps || placeSearchUrl(f.name, meta))).addTo(g);
+      L.marker([lat, lng], { icon: pin(f.category, f.visited), title: f.name }).bindPopup(popup(f, placeMapsUrl(f, meta))).addTo(g);
       points.push([lat, lng]);
     };
 
