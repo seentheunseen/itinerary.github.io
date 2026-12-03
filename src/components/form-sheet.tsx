@@ -46,7 +46,7 @@ export function FormSheet({ open, onOpenChange, title, description, submitLabel,
               <DrawerTitle className="text-lg">{title}</DrawerTitle>
               {description ? <DrawerDescription>{description}</DrawerDescription> : <DrawerDescription className="sr-only">{title}</DrawerDescription>}
             </DrawerHeader>
-            <div className="grid gap-4 overflow-y-auto px-4 pb-2">{children}</div>
+            <div className="grid gap-4 overflow-x-hidden overflow-y-auto px-4 pb-2">{children}</div>
             <DrawerFooter className="pb-[max(1rem,env(safe-area-inset-bottom))]">
               {submit}
               {cancel}
@@ -59,7 +59,7 @@ export function FormSheet({ open, onOpenChange, title, description, submitLabel,
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
+      <DialogContent className="max-h-[90svh] overflow-x-hidden overflow-y-auto sm:max-w-lg" onInteractOutside={(e) => e.preventDefault()}>
         <form onSubmit={handle} className="grid gap-5" noValidate>
           <DialogHeader>
             <DialogTitle className="text-xl">{title}</DialogTitle>

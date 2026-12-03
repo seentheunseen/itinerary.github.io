@@ -139,12 +139,12 @@ function CreateForm({ onClose, create }: { onClose: () => void; create: ReturnTy
       <Field label="Trip name" error={tried ? errors.title : ""}>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Tokyo Trip" autoFocus />
       </Field>
-      <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] gap-3">
         <Field label="Destination" error={tried ? errors.destination : ""}>
           <Input value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Tokyo, Japan" />
         </Field>
         <Field label="Emoji" optional>
-          <Input value={coverEmoji} onChange={(e) => setEmoji(e.target.value)} placeholder="🇯🇵" maxLength={4} className="text-center text-lg" />
+          <Input value={coverEmoji} onChange={(e) => setEmoji(e.target.value)} placeholder="✈️" maxLength={4} className="text-center text-lg" />
         </Field>
       </div>
       <FieldRow>
