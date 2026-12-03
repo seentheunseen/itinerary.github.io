@@ -1,5 +1,5 @@
 // Trip list: every itinerary in the database, plus creating and deleting.
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { ArrowRight, ChevronRight, Database, Plane, Plus, Trash2, TriangleAlert, X } from "lucide-react";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/confirm";
@@ -111,6 +111,50 @@ function TripCard({ trip, onDelete }: { trip: TripSummary; onDelete?: () => void
   );
 }
 
+const FLAP_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+function reducedMotion() {
+  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/**
+ * One split-flap tile. On first show (and whenever its letter changes) it
+ * flips through random letters, then lands on `ch`. `delay` staggers tiles
+ * so a row settles left to right. With reduced motion it just shows `ch`.
+ */
+function FlapTile({ ch, delay }: { ch: string; delay: number }) {
+  const [shown, setShown] = useState(() => (reducedMotion() ? ch : " "));
+  const [flip, setFlip] = useState(0);
+
+  useEffect(() => {
+    if (reducedMotion()) {
+      setShown(ch);
+      return;
+    }
+    let step = 0;
+    const steps = 6 + Math.floor(Math.random() * 4);
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      step++;
+      setShown(step >= steps ? ch : FLAP_CHARS[Math.floor(Math.random() * FLAP_CHARS.length)]);
+      setFlip((f) => f + 1);
+      if (step < steps) timer = setTimeout(tick, 65);
+    };
+    timer = setTimeout(tick, delay);
+    return () => clearTimeout(timer);
+  }, [ch, delay]);
+
+  return (
+    <span className="relative flex h-[26px] w-[18px] items-center justify-center overflow-hidden rounded-[3px] bg-[#26262a] text-sm font-bold [perspective:80px]">
+      <span key={flip} className={cn("block", flip > 0 && "flap")}>
+        {shown}
+      </span>
+      {/* The hinge line across the middle of the tile */}
+      <span aria-hidden className="absolute inset-x-0 top-[12.5px] h-px bg-[#0b0b0c]" />
+    </span>
+  );
+}
+
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const BOARD_COLS = "grid grid-cols-[4.5rem_minmax(0,1fr)_auto] gap-3 sm:grid-cols-[5rem_minmax(0,1fr)_9.5rem_7rem]";
 
@@ -180,7 +224,7 @@ function DepartureBoard({ trips, loading }: { trips: TripSummary[]; loading: boo
           {trips.length === 0 && (
             <li className="flex min-h-14 items-center border-t border-[#26262a] text-[#a3a3a8]">No departures scheduled. Plan a trip and it will show up here.</li>
           )}
-          {shown.map((t) => {
+          {shown.map((t, row) => {
             const m = t.meta;
             const past = tripPhase(m) === "past";
             const s = boardStatus(m);
@@ -188,7 +232,11 @@ function DepartureBoard({ trips, loading }: { trips: TripSummary[]; loading: boo
             // City only, like a real board: "Kaohsiung, Taiwan" → "Kaohsiung".
             const name = (m.destination || m.title || "Untitled trip").split(",")[0];
             return (
-              <li key={t.id} className="border-t border-[#26262a]">
+              <li
+                key={t.id}
+                className="animate-in fill-mode-both fade-in slide-in-from-top-1 border-t border-[#26262a] duration-500"
+                style={{ animationDelay: `${row * 120}ms` }}
+              >
                 <a
                   href={`app/?id=${encodeURIComponent(t.id)}`}
                   className={cn(
@@ -204,12 +252,7 @@ function DepartureBoard({ trips, loading }: { trips: TripSummary[]; loading: boo
                   </span>
                   <span className="hidden gap-[3px] sm:flex" aria-hidden>
                     {routeTiles(m).map((ch, i) => (
-                      <span
-                        key={i}
-                        className="flex h-[26px] w-[18px] items-center justify-center rounded-[3px] bg-[#26262a] bg-[linear-gradient(transparent_12.5px,#0b0b0c_12.5px,#0b0b0c_13.5px,transparent_13.5px)] text-sm font-bold"
-                      >
-                        {ch}
-                      </span>
+                      <FlapTile key={i} ch={ch} delay={row * 180 + i * 70} />
                     ))}
                   </span>
                   {m.route && <span className="sr-only">Route {m.route}</span>}
@@ -229,18 +272,22 @@ function DepartureBoard({ trips, loading }: { trips: TripSummary[]; loading: boo
               </a>
             </li>
           )}
-          {Array.from({ length: blanks }, (_, i) => (
-            <li key={`blank-${i}`} aria-hidden className={cn(BOARD_COLS, "min-h-14 items-center border-t border-[#26262a]")}>
-              <span className="h-[26px] w-12 rounded-[3px] bg-[#202023]" />
-              <span className="h-[26px] w-28 rounded-[3px] bg-[#202023]" />
-              <span className="hidden gap-[3px] sm:flex">
-                {Array.from({ length: 7 }, (_, j) => (
-                  <span key={j} className="h-[26px] w-[18px] rounded-[3px] bg-[#202023]" />
-                ))}
-              </span>
-              <span className="ml-auto h-[26px] w-14 rounded-[3px] bg-[#202023]" />
-            </li>
-          ))}
+          {Array.from({ length: blanks }, (_, i) => {
+            // A light sweeps each open slot left to right, one row after another.
+            const sweep = (col: number) => ({ animationDelay: `${i * 220 + col * 70}ms` });
+            return (
+              <li key={`blank-${i}`} aria-hidden className={cn(BOARD_COLS, "min-h-14 items-center border-t border-[#26262a]")}>
+                <span className="board-idle h-[26px] w-12 rounded-[3px]" style={sweep(0)} />
+                <span className="board-idle h-[26px] w-28 rounded-[3px]" style={sweep(1)} />
+                <span className="hidden gap-[3px] sm:flex">
+                  {Array.from({ length: 7 }, (_, j) => (
+                    <span key={j} className="board-idle h-[26px] w-[18px] rounded-[3px]" style={sweep(3 + j)} />
+                  ))}
+                </span>
+                <span className="board-idle ml-auto h-[26px] w-14 rounded-[3px]" style={sweep(11)} />
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

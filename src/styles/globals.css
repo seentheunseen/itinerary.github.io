@@ -246,6 +246,34 @@
   animation: station-pop 320ms ease-out;
 }
 
+/* Departures board: a letter flips down onto its tile. */
+@keyframes flap {
+  from {
+    transform: rotateX(-80deg);
+    opacity: 0.4;
+  }
+}
+.flap {
+  transform-origin: 50% 50%;
+  animation: flap 70ms ease-out;
+}
+
+/* Open slots on the board: a soft light passes over each tile, then rests. */
+@keyframes board-idle {
+  0%,
+  60%,
+  100% {
+    background-color: #202023;
+  }
+  30% {
+    background-color: #2e2e33;
+  }
+}
+.board-idle {
+  background-color: #202023;
+  animation: board-idle 2.8s ease-in-out infinite both;
+}
+
 @media print {
   .rail {
     transform: none !important;
