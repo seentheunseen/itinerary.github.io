@@ -1,6 +1,6 @@
 // Step 0 placeholder: shows the Direction C tokens in the current theme so the
 // scaffold can be checked in a browser. Replaced by real screens in step 4.
-import { ThemeSwitcher } from "@/components/theme-switcher";
+import { ThemeMenu as ThemeSwitcher } from "@/components/theme-menu";
 
 const SURFACES = ["background", "card", "muted", "accent", "border", "input", "primary", "destructive", "success"];
 const STOPS = [
