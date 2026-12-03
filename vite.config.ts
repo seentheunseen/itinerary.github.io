@@ -18,6 +18,16 @@ export default defineConfig({
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         app: fileURLToPath(new URL("./app/index.html", import.meta.url)),
       },
+      output: {
+        // Firebase and React change rarely: separate files stay cached
+        // between deploys.
+        codeSplitting: {
+          groups: [
+            { name: "firebase", test: /node_modules[\/]@?firebase/ },
+            { name: "react", test: /node_modules[\/](react|react-dom|scheduler)[\/]/ },
+          ],
+        },
+      },
     },
   },
 });

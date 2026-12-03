@@ -19,11 +19,17 @@ import { TABS, type TabId } from "./tab-list";
 import { useTripApi } from "./trip-context";
 
 function SyncStatus() {
-  const { sync, demo } = useTripApi();
+  const { sync, demo, online } = useTripApi();
   if (demo)
     return (
       <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <CloudOff className="size-4" aria-hidden /> <span className="max-sm:sr-only">Demo · not saved</span>
+      </span>
+    );
+  if (!online)
+    return (
+      <span role="status" className="flex items-center gap-1.5 text-xs font-medium text-warning">
+        <CloudOff className="size-4" aria-hidden /> <span>Offline<span className="max-sm:sr-only"> · changes sync when you're back</span></span>
       </span>
     );
   const map = {
@@ -159,7 +165,9 @@ export function TripShell({ tab, onTab, children }: { tab: TabId; onTab: (t: Tab
         </div>
       </nav>
 
-      <main className="mx-auto max-w-3xl px-4 pt-5 sm:pt-8">{children}</main>
+      <main key={tab} className="mx-auto max-w-3xl px-4 pt-5 duration-200 animate-in fade-in sm:pt-8">
+        {children}
+      </main>
 
       {meta.route && <p className="mt-12 text-center text-sm text-muted-foreground">{meta.route}</p>}
 

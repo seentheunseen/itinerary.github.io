@@ -41,6 +41,9 @@ export function useTrip(id: string) {
   const [meta, setMeta] = useState<TripMeta>({});
   const [data, setData] = useState<TripData>(EMPTY_TRIP);
   const [sync, setSync] = useState<SyncState>("idle");
+  // Firebase's own connection flag. Offline edits are queued by Firebase and
+  // sent when the connection returns.
+  const [online, setOnline] = useState(true);
 
   // Latest values for callbacks that outlive a render (undo, async geocoding).
   const latest = useRef({ meta, data });
@@ -75,6 +78,23 @@ export function useTrip(id: string) {
     }
     return () => unsub();
   }, [config, demo, id]);
+
+  useEffect(() => {
+    if (!config || demo) return;
+    let seen = false;
+    // .info/connected starts false before the first connect; only report
+    // "offline" after we've been online once, or after a few seconds.
+    const timer = window.setTimeout(() => (seen = true), 4000);
+    const unsub = onValue(ref(connect(config), ".info/connected"), (snap) => {
+      const on = snap.val() === true;
+      if (on) seen = true;
+      if (seen) setOnline(on);
+    });
+    return () => {
+      window.clearTimeout(timer);
+      unsub();
+    };
+  }, [config, demo]);
 
   useEffect(() => {
     document.title = (meta.title || "Itinerary") + " · Trip";
@@ -140,7 +160,7 @@ export function useTrip(id: string) {
     setStatus("ready");
   };
 
-  return { status, error, meta, data, sync, demo, update, updateMeta, connectWith, startDemo };
+  return { status, error, meta, data, sync, online, demo, update, updateMeta, connectWith, startDemo };
 }
 
 export type TripApi = ReturnType<typeof useTrip>;
