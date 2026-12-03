@@ -129,7 +129,11 @@ function boardStatus(m: TripSummary["meta"]): { text: string; tone: string } {
   return { text: d === null ? "Planned" : `${d} ${d === 1 ? "day" : "days"}`, tone: "text-[#f0b44c]" };
 }
 
-/** Rows on the board; the rest are summed up in a "+N more" link so it stays one size. */
+/**
+ * The board is always this many rows tall, whatever the number of trips:
+ * open slots are blank flap tiles, and with more trips the last row becomes
+ * a "+N more" link.
+ */
 const BOARD_ROWS = 4;
 
 /**
@@ -141,6 +145,10 @@ const BOARD_ROWS = 4;
 function DepartureBoard({ trips, loading }: { trips: TripSummary[]; loading: boolean }) {
   const now = new Date();
   const today = now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const overflow = trips.length > BOARD_ROWS;
+  const shown = trips.slice(0, overflow ? BOARD_ROWS - 1 : BOARD_ROWS);
+  const more = trips.length - shown.length;
+  const blanks = BOARD_ROWS - shown.length - (more > 0 ? 1 : 0) - (trips.length === 0 ? 1 : 0);
   return (
     <section
       aria-labelledby="h-board"
@@ -161,17 +169,18 @@ function DepartureBoard({ trips, loading }: { trips: TripSummary[]; loading: boo
       </div>
       {loading ? (
         <div aria-busy="true" aria-label="Loading trips">
-          {[0, 1, 2].map((i) => (
+          {Array.from({ length: BOARD_ROWS }, (_, i) => (
             <div key={i} className="flex min-h-14 items-center border-t border-[#26262a]">
               <span className="h-4 w-2/3 animate-pulse rounded bg-[#26262a]" />
             </div>
           ))}
         </div>
-      ) : trips.length === 0 ? (
-        <p className="border-t border-[#26262a] py-5 text-[#a3a3a8]">No departures scheduled. Plan a trip and it will show up here.</p>
       ) : (
         <ul>
-          {trips.slice(0, BOARD_ROWS).map((t) => {
+          {trips.length === 0 && (
+            <li className="flex min-h-14 items-center border-t border-[#26262a] text-[#a3a3a8]">No departures scheduled. Plan a trip and it will show up here.</li>
+          )}
+          {shown.map((t) => {
             const m = t.meta;
             const past = tripPhase(m) === "past";
             const s = boardStatus(m);
@@ -209,16 +218,30 @@ function DepartureBoard({ trips, loading }: { trips: TripSummary[]; loading: boo
               </li>
             );
           })}
+          {more > 0 && (
+            <li className="border-t border-[#26262a]">
+              <a
+                href="#h-current"
+                className="-mx-2 flex min-h-14 items-center justify-between rounded-md px-2 font-semibold text-[#a3a3a8] transition-colors outline-none hover:bg-white/5 hover:text-[#f4f4f5] focus-visible:ring-[3px] focus-visible:ring-white/50"
+              >
+                +{more} more upcoming
+                <ChevronRight className="size-4" aria-hidden />
+              </a>
+            </li>
+          )}
+          {Array.from({ length: blanks }, (_, i) => (
+            <li key={`blank-${i}`} aria-hidden className={cn(BOARD_COLS, "min-h-14 items-center border-t border-[#26262a]")}>
+              <span className="h-[26px] w-12 rounded-[3px] bg-[#202023]" />
+              <span className="h-[26px] w-28 rounded-[3px] bg-[#202023]" />
+              <span className="hidden gap-[3px] sm:flex">
+                {Array.from({ length: 7 }, (_, j) => (
+                  <span key={j} className="h-[26px] w-[18px] rounded-[3px] bg-[#202023]" />
+                ))}
+              </span>
+              <span className="ml-auto h-[26px] w-14 rounded-[3px] bg-[#202023]" />
+            </li>
+          ))}
         </ul>
-      )}
-      {trips.length > BOARD_ROWS && (
-        <a
-          href="#h-current"
-          className="-mx-2 flex min-h-11 items-center justify-between rounded-md border-t border-[#26262a] px-2 text-sm font-semibold text-[#a3a3a8] transition-colors outline-none hover:bg-white/5 hover:text-[#f4f4f5] focus-visible:ring-[3px] focus-visible:ring-white/50"
-        >
-          +{trips.length - BOARD_ROWS} more upcoming
-          <ChevronRight className="size-4" aria-hidden />
-        </a>
       )}
     </section>
   );
