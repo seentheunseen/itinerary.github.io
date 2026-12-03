@@ -457,7 +457,15 @@ export function LandingApp() {
     <div className="bg-dots min-h-svh pb-16">
       <header className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
         <span className="flex items-center gap-2 font-bold tracking-tight">
-          <span aria-hidden className="flex size-5 items-center justify-center rounded-full border-[3px] border-foreground" />
+          {/* The site mark: a plane taking off along a dotted route (same as the tab icon) */}
+          <svg aria-hidden viewBox="6 12 52 42" className="h-6 w-7.5">
+            <path d="M8 52C18 50 24 44 28 38" fill="none" stroke="var(--trip)" strokeWidth="4.5" strokeLinecap="round" strokeDasharray="1 7" />
+            <path
+              transform="translate(26 14) scale(1.25)"
+              fill="currentColor"
+              d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"
+            />
+          </svg>
           Itineraries
         </span>
         <ThemeMenu />
