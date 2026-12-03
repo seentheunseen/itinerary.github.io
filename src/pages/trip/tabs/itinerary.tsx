@@ -95,7 +95,7 @@ export function Itinerary({ print = false }: { print?: boolean }) {
 
       {/* Day filter: one chip per line */}
       {!print && (
-        <div className="no-scrollbar -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Show day">
+        <div className="no-scrollbar -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0" role="group" aria-label="Show day">
           <FilterChip active={filter === null} onClick={() => setFilter(null)}>
             All days
           </FilterChip>
