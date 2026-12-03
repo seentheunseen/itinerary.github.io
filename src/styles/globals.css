@@ -35,7 +35,8 @@
   --border: #e3e3e3;
   --input: #8f8f8f; /* 3.2:1, form-control edges (WCAG 1.4.11) */
   --ring: #111111;
-  --dot: #e4e4e4; /* landing page dot grid */
+  --dot: #d4d4d4; /* dot grid on the trip list */
+  --dot-trip-mix: 42%; /* how much trip colour the header-band dots take */
 
   /* Day lines: a tested set. Each is ≥4.8:1 against white, so the line
      reads clearly and white text on each chip passes 4.5:1. */
@@ -76,6 +77,7 @@
   --input: #6b6b72; /* 3.6:1 */
   --ring: #d4d4d8;
   --dot: #232326;
+  --dot-trip-mix: 24%;
 
   /* Lighter versions of each line: ≥6:1 on graphite, and dark text on
      each chip passes 6:1. */
@@ -221,6 +223,17 @@
 /* Soft wash of the trip colour, for the header band and active tab pill. */
 @utility bg-trip-tint {
   background-color: color-mix(in oklab, var(--trip) 9%, var(--background));
+}
+/* Faint dot grid, the terminal-floor background shared by the trip list
+   and the trip header band. --dot is tuned per theme. */
+@utility bg-dots {
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+/* The same grid on the trip-coloured header band, dots tinted to match. */
+@utility bg-dots-trip {
+  background-image: radial-gradient(color-mix(in oklab, var(--trip) var(--dot-trip-mix), var(--background)) 1px, transparent 1.2px);
+  background-size: 22px 22px;
 }
 @utility bg-trip-soft {
   background-color: color-mix(in oklab, var(--trip) 16%, transparent);

@@ -454,7 +454,7 @@ export function LandingApp() {
 
   return (
     // Faint dot grid behind everything, like a terminal floor plan.
-    <div className="min-h-svh bg-[radial-gradient(var(--dot)_1px,transparent_1.2px)] bg-size-[22px_22px] pb-16">
+    <div className="bg-dots min-h-svh pb-16">
       <header className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
         <span className="flex items-center gap-2 font-bold tracking-tight">
           <span aria-hidden className="flex size-5 items-center justify-center rounded-full border-[3px] border-foreground" />

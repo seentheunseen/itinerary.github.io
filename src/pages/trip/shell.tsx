@@ -85,7 +85,8 @@ export function TripShell({ tab, onTab, children }: { tab: TabId; onTab: (t: Tab
     <div className="min-h-svh pb-24 sm:pb-12">
       {/* Top bar */}
       <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75 print:hidden">
-        <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-2 sm:px-4">
+        {/* Same width as the trip list's top bar, so nothing jumps between pages */}
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-2 sm:px-4">
           <Button asChild variant="ghost" className="h-10 gap-1.5 px-2.5">
             <a href="../">
               <ArrowLeft aria-hidden />
@@ -122,7 +123,7 @@ export function TripShell({ tab, onTab, children }: { tab: TabId; onTab: (t: Tab
       </header>
 
       {/* Trip header: a band in the trip's colour, with the route map */}
-      <div className="bg-trip-tint border-b print:bg-transparent">
+      <div className="bg-trip-tint bg-dots-trip border-b print:bg-transparent print:bg-none">
       <div ref={headerRef} className="mx-auto max-w-3xl px-4 pt-6 pb-5 sm:pt-10 sm:pb-7">
         {(meta.route || meta.eyebrow) && (
           <p className="signage mb-2 flex flex-wrap items-center gap-x-2 text-muted-foreground">
