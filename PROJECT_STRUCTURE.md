@@ -1,48 +1,55 @@
 # Project Structure
 
+Vite + React + TypeScript + Tailwind v4 + shadcn/ui. Design direction: "Transit Line"
+(each day is a metro line, stops are stations). Data lives in Firebase Realtime
+Database under `/itineraries/{id}` = `{ meta, days, packing, budget, food, notes, bookings }`.
+
 ```
 itinerary/
-│
-├── index.html                    # Landing page — lists all available itineraries
-│
-├── kaohsiung/
-│   ├── index.html                # Kaohsiung trip app shell (thin HTML, no inline JS/CSS)
-│   ├── app.js                    # All app logic as an ES module (Firebase, render, events)
-│   └── data.js                   # Kaohsiung trip data (DEFAULT export — days, packing, budget, food)
-│
-├── assets/
-│   ├── css/
-│   │   ├── tokens.css            # CSS custom properties (:root + .light-mode overrides)
-│   │   ├── base.css              # Global resets, html/body, inputs, keyframes, scrollbar
-│   │   ├── components.css        # All trip-app component classes (shared by trip pages)
-│   │   └── landing.css           # Landing page styles (hero, trip card grid, theme toggle)
-│   └── js/
-│       └── (empty — shared JS goes here when a second trip is added)
-│
-├── FEATURE_REQUEST.md            # Planned features and ideas
-└── PROJECT_STRUCTURE.md          # This file
+├── index.html                 # Landing page entry  → src/pages/landing/main.tsx
+├── app/index.html             # Trip page entry      → src/pages/trip/main.tsx  (/app/?id=<trip>)
+├── vite.config.ts             # Multi-page build, base "./", vendor chunks (firebase, react)
+├── components.json            # shadcn/ui config
+├── .github/workflows/deploy.yml  # Build + deploy dist/ to GitHub Pages on push to master
+└── src/
+    ├── styles/globals.css     # Design tokens (light/dark), 8 day-line colours, print rules
+    ├── lib/
+    │   ├── types.ts           # Trip data types (matches the database schema)
+    │   ├── firebase.ts        # Config storage (localStorage "fb_config"), connect(), clean()
+    │   ├── format.ts          # Dates, countdown, trip phase, ₱ formatting
+    │   ├── maps.ts            # Google Maps links, geocoding (Photon → Nominatim)
+    │   ├── lines.ts           # Day colour ↔ line token mapping
+    │   ├── seed*.ts           # Kaohsiung sample + defaults for new trips
+    │   └── theme.ts           # Light / dark / system (localStorage "theme")
+    ├── hooks/
+    │   ├── use-trip.ts        # One trip: live sync, optimistic update, undo, offline, demo mode
+    │   ├── use-trips.ts       # Trip list for the landing page
+    │   └── use-theme.ts, use-media-query.ts
+    ├── components/
+    │   ├── ui/                # shadcn/ui components
+    │   └── form-sheet, field, confirm, empty-state, error-boundary, theme-menu, providers
+    └── pages/
+        ├── landing/           # Trip list, create, delete, connect Firebase
+        └── trip/
+            ├── trip-app.tsx   # Loading / setup / not-found / error states, tabs in URL hash
+            ├── shell.tsx      # Top bar, header, desktop tabs, mobile bottom bar
+            ├── meta-form.tsx, setup-screen.tsx
+            └── tabs/          # itinerary, packing, budget, food (+ food-map), notes, bookings
 ```
 
-## CSS Import Map
+## Commands
 
-| Page | Imports |
+| | |
 |---|---|
-| `index.html` (landing) | `tokens.css`, `base.css`, `landing.css` |
-| `kaohsiung/index.html` | `../assets/css/tokens.css`, `../assets/css/base.css`, `../assets/css/components.css` |
-| Future `<trip>/index.html` | Same `../assets/css/` pattern |
+| `npm run dev` | Dev server |
+| `npm run build` | Type-check and build to `dist/` |
+| `npm run preview` | Serve the built site |
 
-## Adding a New Trip
+## Deploying
 
-1. Create a new folder: e.g., `tokyo/`
-2. Copy `kaohsiung/index.html` → `tokyo/index.html`, update `<title>`
-3. Create `tokyo/data.js` with the trip's `DEFAULT` export
-4. Create `tokyo/app.js` — copy from `kaohsiung/app.js`, change `dbRef` path to `"tokyo-trip"`
-5. Add one object to the `TRIPS` array in the root `index.html`
+Pushing to `master` runs the GitHub Actions workflow. In the repo's
+Settings → Pages, Source must be **GitHub Actions**.
 
-## Tech Stack
+## Adding a trip
 
-- Vanilla HTML + CSS + JS — no build step required
-- Firebase Realtime Database (optional, for real-time sync)
-- Leaflet 1.9.4 (map view in Food & Cafes tab)
-- Google Fonts: Playfair Display + Lato
-- All CDN dependencies, no local install needed
+Use "New itinerary" on the landing page; no code changes are needed.

@@ -1,6 +1,6 @@
 // Itinerary: each day is a transit line, each stop a station.
 import { useState, type CSSProperties } from "react";
-import { closestCenter, DndContext, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -159,7 +159,7 @@ function FilterChip({ active, onClick, line, children }: { active: boolean; onCl
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors",
+        "relative flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors",
         "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
         active ? "border-foreground bg-foreground text-background" : "border-border bg-background hover:bg-accent",
       )}
@@ -186,11 +186,12 @@ function DayCard({ day, index, isToday, print, onAddStop, onEditStop, onEditDay,
   const line = lineOf(day, index);
   const cost = day.stops.reduce((s, x) => s + num(x.cost), 0);
   const route = dayRouteUrl(day, meta);
-  // Mouse and touch drag from the handle. Keyboard and screen-reader users
+  // Drag a stop by its row: with a mouse, move 4px; on touch, press and hold
+  // (so normal scrolling still works). Keyboard and screen-reader users
   // reorder with Move up / Move down in each stop's menu.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
   );
 
   const move = (stopId: string, toIndexOf: (from: number) => number) =>
@@ -212,7 +213,7 @@ function DayCard({ day, index, isToday, print, onAddStop, onEditStop, onEditDay,
 
   return (
     <section
-      className="rounded-xl border bg-card p-4 break-inside-avoid sm:p-5"
+      className="rounded-xl border bg-card p-3 break-inside-avoid sm:p-5"
       style={{ "--day": lineVar(line) } as CSSProperties}
       aria-labelledby={`day-${day.id}`}
     >
@@ -235,9 +236,9 @@ function DayCard({ day, index, isToday, print, onAddStop, onEditStop, onEditDay,
           {cost > 0 && <p className="tabular text-sm text-muted-foreground">{peso(cost)} planned</p>}
         </div>
         {route && (
-          <Button asChild variant="outline" size="sm" className="h-10 shrink-0 sm:h-9 print:hidden">
+          <Button asChild variant="outline" size="sm" className="size-10 shrink-0 p-0 sm:h-9 sm:w-auto sm:px-3 print:hidden">
             <a href={route} target="_blank" rel="noreferrer">
-              <Route aria-hidden /> <span className="max-[380px]:sr-only">Route</span>
+              <Route aria-hidden /> <span className="max-sm:sr-only">Route</span>
             </a>
           </Button>
         )}
@@ -277,7 +278,7 @@ function DayCard({ day, index, isToday, print, onAddStop, onEditStop, onEditDay,
       )}
 
       {!print && (
-        <Button variant="ghost" onClick={onAddStop} className="mt-2 h-10 w-full justify-start gap-2 pl-[6rem] text-muted-foreground sm:pl-[7.25rem]">
+        <Button variant="ghost" onClick={onAddStop} className="mt-2 h-10 w-full justify-start gap-2 pl-[5.75rem] text-muted-foreground sm:pl-[7.25rem]">
           <Plus aria-hidden /> Add stop
         </Button>
       )}
@@ -297,7 +298,10 @@ interface StopRowProps {
 
 function StopRow({ day, stop, first, last, print, onEdit, onMove }: StopRowProps) {
   const { update } = useTripApi();
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: stop.id });
+  // The whole row is the drag source for mouse and touch. dnd-kit's ARIA
+  // attributes (keyboard drag instructions) are left off: keyboard and
+  // screen-reader users reorder with Move up / Move down instead.
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: stop.id });
 
   const toggle = () =>
     update((d) => ({
@@ -327,8 +331,9 @@ function StopRow({ day, stop, first, last, print, onEdit, onMove }: StopRowProps
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
+      {...(print ? {} : listeners)}
       className={cn(
-        "relative grid grid-cols-[3.5rem_2.5rem_minmax(0,1fr)_auto] items-start sm:grid-cols-[4.75rem_2.5rem_minmax(0,1fr)_auto]",
+        "group/stop relative grid grid-cols-[3.25rem_2.5rem_minmax(0,1fr)_auto] items-start select-none sm:grid-cols-[4.75rem_2.5rem_minmax(0,1fr)_auto] sm:select-auto",
         isDragging && "z-10 rounded-lg bg-card shadow-lg ring-1 ring-border",
       )}
     >
@@ -375,19 +380,13 @@ function StopRow({ day, stop, first, last, print, onEdit, onMove }: StopRowProps
       </button>
 
       <span className="flex items-center pt-0.5 print:hidden">
-        <Button
-          ref={setActivatorNodeRef}
-          variant="ghost"
-          size="icon"
-          className="size-10 cursor-grab touch-none text-muted-foreground active:cursor-grabbing sm:size-9"
-          {...attributes}
-          {...listeners}
-          tabIndex={-1}
+        <span
           aria-hidden
           title="Drag to reorder"
+          className="hidden size-9 cursor-grab items-center justify-center rounded-md text-muted-foreground group-hover/stop:bg-accent active:cursor-grabbing sm:flex"
         >
-          <GripVertical />
-        </Button>
+          <GripVertical className="size-4" />
+        </span>
         <ItemMenu
           label={stop.place || "stop"}
           onEdit={onEdit}
